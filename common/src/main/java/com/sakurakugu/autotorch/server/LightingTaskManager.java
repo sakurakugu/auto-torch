@@ -129,8 +129,13 @@ public final class LightingTaskManager {
                 consumeTorches, payload.undergroundOnly(), placementItem, payload.progressIntervalTicks(),
                 payload.exclusions(), player.getUniqueID()
         );
-        // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。
-        TASKS.put(player.getUniqueID(), task);
+        // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。替换发生在新任务通过全部校验之后，
+        // 因此这里只需在 put 返回值非空时提示旧任务的放置数量，避免旧任务数据静默丢失。
+        LightingTask replaced = TASKS.put(player.getUniqueID(), task);
+        if (replaced != null) {
+            sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.task_replaced",
+                    replaced.placedCount(), replaced.placementName()));
+        }
         sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.started", scanVolume));
         // 1.8.9 的发光值只由方块决定，这里与任务实际放置的方块保持一致。
         int lightEmission = placementItem.getBlock().getLightValue();
@@ -179,9 +184,12 @@ public final class LightingTaskManager {
     }
 
     public static void cancel(EntityPlayerMP player) {
-        if (TASKS.remove(player.getUniqueID()) != null) {
+        // 先取出任务再移除：取消消息里要带上本次已经放置的数量，避免进度条被清空后数量也一起丢失。
+        LightingTask task = TASKS.remove(player.getUniqueID());
+        if (task != null) {
             sendSystemMessage(player, new ChatComponentText(""), true);
-            sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.cancelled"));
+            sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.cancelled",
+                    task.placedCount(), task.placementName()));
         } else {
             sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.no_task"));
         }
@@ -197,6 +205,18 @@ public final class LightingTaskManager {
     public static void onServerTick(MinecraftServer server) {
         if (!ServerConfig.lightingTaskEnabled()) {
             if (!TASKS.isEmpty()) {
+                // 关闭功能会终止全部任务，和主动取消一样在聊天栏告知每个玩家已经放置的数量并清空进度条。
+                for (Map.Entry<UUID, LightingTask> entry : TASKS.entrySet()) {
+                    EntityPlayerMP player = server.getConfigurationManager().getPlayerByUUID(entry.getKey());
+                    if (player == null) {
+                        continue;
+                    }
+                    LightingTask task = entry.getValue();
+                    sendSystemMessage(player, new ChatComponentText(""), true);
+                    sendSystemMessage(player, new ChatComponentTranslation(
+                            "message.autotorch.server_disabled_task_stopped",
+                            task.placedCount(), task.placementName()));
+                }
                 TASKS.clear();
                 roundRobinStart = 0;
             }

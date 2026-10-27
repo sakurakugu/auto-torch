@@ -100,7 +100,7 @@ final class LightingTask {
 
     TickResult tick(EntityPlayerMP player, int scanBudget, int placeBudget) {
         if (player.getServerForPlayer() != level) {
-            return finish(player, "message.autotorch.wrong_dimension", 0, 0);
+            return finish(player, "message.autotorch.wrong_dimension", 0, 0, placed, placementName());
         }
         if (maxTorches > 0 && placed >= maxTorches) {
             return finish(player, "message.autotorch.max_reached", 0, 0, placed, placementName());
@@ -199,7 +199,7 @@ final class LightingTask {
                         placementName()), true);
     }
 
-    private IChatComponent placementName() {
+    IChatComponent placementName() {
         // 1.8.9 没有可在客户端解析的物品名组件，改用未本地化名的 .name 键，由客户端按本地语言翻译。
         return new ChatComponentTranslation(placementItem.getUnlocalizedName() + ".name");
     }
