@@ -104,7 +104,7 @@ final class LightingTask {
 
     TickResult tick(EntityPlayerMP player, int scanBudget, int placeBudget) {
         if (player.getServerWorld() != level) {
-            return finish(player, "message.autotorch.wrong_dimension", 0, 0);
+            return finish(player, "message.autotorch.wrong_dimension", 0, 0, placed, placementName());
         }
         if (maxTorches > 0 && placed >= maxTorches) {
             return finish(player, "message.autotorch.max_reached", 0, 0, placed, placementName());
@@ -211,7 +211,7 @@ final class LightingTask {
                 placementName()), true);
     }
 
-    private String placementName() {
+    String placementName() {
         return new ItemStack(placementItem).getDisplayName();
     }
 
