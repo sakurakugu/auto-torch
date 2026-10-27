@@ -130,8 +130,13 @@ public final class LightingTaskManager {
                 payload.progressIntervalTicks(),
                 payload.exclusions(), player.getUUID()
         );
-        // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。
-        TASKS.put(player.getUUID(), task);
+        // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。替换发生在新任务通过全部校验之后，
+        // 因此这里只需在 put 返回值非空时提示旧任务的放置数量，避免旧任务数据静默丢失。
+        LightingTask replaced = TASKS.put(player.getUUID(), task);
+        if (replaced != null) {
+            player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent(
+                    "message.autotorch.task_replaced", replaced.placedCount(), replaced.placementName()), false);
+        }
         player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.started", scanVolume), false);
         // 先取放置方块默认状态的发光等级，用于判断目标亮度是否可达与第二轮补点间距。
         int lightEmission = placementItem.getBlock().defaultBlockState().getLightEmission();
@@ -169,9 +174,12 @@ public final class LightingTaskManager {
     }
 
     public static void cancel(ServerPlayer player) {
-        if (TASKS.remove(player.getUUID()) != null) {
+        // 先取出任务再移除：取消消息里要带上本次已经放置的数量，避免进度条被清空后数量也一起丢失。
+        LightingTask task = TASKS.remove(player.getUUID());
+        if (task != null) {
             player.displayClientMessage(new net.minecraft.network.chat.TextComponent(""), true);
-            player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.cancelled"), false);
+            player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.cancelled",
+                    task.placedCount(), task.placementName()), false);
         } else {
             player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.no_task"), false);
         }
@@ -187,6 +195,18 @@ public final class LightingTaskManager {
     public static void onServerTick(MinecraftServer server) {
         if (!ServerConfig.lightingTaskEnabled()) {
             if (!TASKS.isEmpty()) {
+                // 关闭功能会终止全部任务，和主动取消一样在聊天栏告知每个玩家已经放置的数量并清空进度条。
+                for (Map.Entry<UUID, LightingTask> entry : TASKS.entrySet()) {
+                    ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                    if (player == null) {
+                        continue;
+                    }
+                    LightingTask task = entry.getValue();
+                    player.displayClientMessage(new net.minecraft.network.chat.TextComponent(""), true);
+                    player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent(
+                            "message.autotorch.server_disabled_task_stopped",
+                            task.placedCount(), task.placementName()), false);
+                }
                 TASKS.clear();
                 roundRobinStart = 0;
             }
