@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.sakurakugu.autotorch.AutoTorchRules;
 import com.sakurakugu.autotorch.network.AreaZone;
+import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -204,8 +205,9 @@ final class LightingTask {
                     .append(new TextComponent("|".repeat(PROGRESS_BAR_LENGTH - passFilled))
                             .withStyle(ChatFormatting.GRAY));
         }
-        player.displayClientMessage(new TranslatableComponent("message.autotorch.progress", bar, percent, placed,
-                placementName()), true);
+        LightingTaskPhase phase = pass == 0 ? LightingTaskPhase.FIRST_PASS : LightingTaskPhase.SECOND_PASS;
+        player.displayClientMessage(new TranslatableComponent(LightingTaskPhase.PROGRESS_KEY,
+                bar, percent, phase.displayName(), placed), true);
     }
 
     Component placementName() {
