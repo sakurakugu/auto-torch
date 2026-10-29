@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import com.sakurakugu.autotorch.AutoTorchRules;
 import com.sakurakugu.autotorch.network.AreaZone;
+import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.EnumFacing;
@@ -194,9 +195,10 @@ final class LightingTask {
         int passFilled = (int) Math.min(PROGRESS_BAR_LENGTH,
                 scanIndex * PROGRESS_BAR_LENGTH / volume);
         String bar = formattedProgressBar(pass, passFilled);
+        LightingTaskPhase phase = pass == 0 ? LightingTaskPhase.FIRST_PASS : LightingTaskPhase.SECOND_PASS;
         LightingTaskManager.sendSystemMessage(
-                player, new TextComponentTranslation("message.autotorch.progress", bar, percent, placed,
-                        placementName()), true);
+                player, new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
+                        bar, percent, phase.displayName(), placed), true);
     }
 
     String placementName() {
