@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +33,24 @@ class ConfigTranslationsTest {
     @Test
     void languageFilesShareTheSameKeys() {
         assertEquals(load(CHINESE).keySet(), load(ENGLISH).keySet());
+    }
+
+    @Test
+    void progressTranslationsIncludeActiveAndReservedPhases() {
+        for (String language : java.util.Arrays.asList(CHINESE, ENGLISH)) {
+            Map<String, String> translations = load(language);
+            for (LightingTaskPhase phase : LightingTaskPhase.values()) {
+                String label = translations.get(phase.translationKey());
+                assertNotNull(label, language + ": " + phase);
+                assertFalse(label.trim().isEmpty(), language + ": " + phase);
+                String message = String.format(translations.get(LightingTaskPhase.PROGRESS_KEY),
+                        "||||", 48, label, 18);
+                String expected = language.equals(CHINESE)
+                        ? "自动插火把 [||||] 48% | [" + label + "] | 已放置 18"
+                        : "Auto Torch [||||] 48% | [" + label + "] | 18 placed";
+                assertEquals(expected, message);
+            }
+        }
     }
 
     @Test
