@@ -18,7 +18,9 @@ public record StartLightingPayload(
         boolean undergroundOnly,
         String placementItem,
         int progressIntervalTicks,
-        List<AreaZone> exclusions
+        List<AreaZone> exclusions,
+        boolean preventSlimes,
+        String slimePreventionItem
 ) implements AutoTorchPayload {
     public static final int MAX_EXCLUSIONS = 32;
     // 该构造器在 1.21 起标记为待删除，但 common 源码还要给 fabric 编译
@@ -37,7 +39,9 @@ public record StartLightingPayload(
                 buffer.readBoolean(),
                 buffer.readUtf(256),
                 buffer.readVarInt(),
-                readExclusions(buffer)
+                readExclusions(buffer),
+                buffer.readBoolean(),
+                buffer.readUtf(256)
         );
     }
 
@@ -60,6 +64,8 @@ public record StartLightingPayload(
         for (AreaZone exclusion : exclusions) {
             writeZone(buffer, exclusion);
         }
+        buffer.writeBoolean(preventSlimes);
+        buffer.writeUtf(slimePreventionItem, 256);
     }
 
     private static void writeZone(FriendlyByteBuf buffer, AreaZone zone) {

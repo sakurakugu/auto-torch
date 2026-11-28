@@ -30,7 +30,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 final class ForgeNetworking {
-    private static final String PROTOCOL_VERSION = "9";
+    private static final String PROTOCOL_VERSION = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(ResourceLocation.parse(AutoTorch.MOD_ID + ":main"))
             .networkProtocolVersion(() -> PROTOCOL_VERSION)

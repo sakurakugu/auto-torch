@@ -240,6 +240,11 @@ public final class AutoTorchClientCommands {
                                 LightOverlayState.DisplayMode.NUMBERS)))
                         .then(AutoTorchClientCommands.<S>literal("boxed_numbers").executes(context -> setOverlayMode(
                                 LightOverlayState.DisplayMode.BOXED_NUMBERS))))
+                .then(AutoTorchClientCommands.<S>literal("slime_chunks")
+                        .then(booleanLiteral("on", LightOverlayState::setSlimeChunkBoundariesEnabled,
+                                "command.autotorch.overlay_slime_chunks", true))
+                        .then(booleanLiteral("off", LightOverlayState::setSlimeChunkBoundariesEnabled,
+                                "command.autotorch.overlay_slime_chunks", false)))
                 .then(AutoTorchClientCommands.<S>literal("detect")
                         .then(AutoTorchClientCommands.<S>literal("slime")
                                 .then(booleanLiteral("on", LightOverlayState::setSlimeDetectionEnabled,
@@ -603,7 +608,7 @@ public final class AutoTorchClientCommands {
                 !ClientConfig.isDefaultIncludeSkyLight(),
                 ClientConfig.stringValue(ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM),
                 ClientConfig.intValue(ConfigDefinitions.TASK_PROGRESS_INTERVAL),
-                SelectionState.exclusions()));
+                SelectionState.exclusions(), ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId()));
         return feedback("command.autotorch.task_submitted");
     }
 
@@ -621,6 +626,10 @@ public final class AutoTorchClientCommands {
         if (status.running()) {
             feedback("command.autotorch.task_running", status.percent(), status.placed(),
                     placementName(status.placementItem()));
+            if (!status.slimePreventionItem().isBlank()) {
+                feedback("command.autotorch.task_slime_progress", status.slimePrevented(),
+                        placementName(status.slimePreventionItem()));
+            }
         } else {
             feedback("command.autotorch.task_idle");
         }
@@ -657,6 +666,7 @@ public final class AutoTorchClientCommands {
                 option("boxed_numbers"));
         helpLine(option("/autotorch overlay detect slime"), separator("|"),
                 option("drowned on"), separator("|"), option("off"));
+        helpLine(option("/autotorch overlay slime_chunks on"), separator("|"), option("off"));
         helpLine(option("/autotorch selection pos1"), separator("|"), option("pos2 [here|target|<pos>]"));
         helpLine(option("/autotorch selection box <pos1> <pos2>"));
         helpLine(option("/autotorch selection sphere <center> <radius>"));

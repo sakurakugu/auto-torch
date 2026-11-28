@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.sakurakugu.autotorch.SlimeSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import com.sakurakugu.autotorch.client.ui.IconButton;
 import com.sakurakugu.autotorch.client.ui.PixelGlyph;
@@ -102,7 +103,8 @@ public final class ClientConfigScreen extends Screen {
             }
             boolean itemPicker = definition == ConfigDefinitions.NEARBY_AUTO_TORCH_ITEM
                     || definition == ConfigDefinitions.SELECTION_TOOL_ITEM
-                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM;
+                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM
+                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM;
             boolean colorPicker = definition instanceof ConfigDefinitions.StringValue && definition.key().endsWith("Color");
             EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker ? 144 : 168, 16,
                     new net.minecraft.network.chat.TextComponent(rowLabel(definition)));
@@ -122,7 +124,9 @@ public final class ClientConfigScreen extends Screen {
                                 String.valueOf(ClientConfig.get(definition)), selected));
                     } else {
                         minecraft.setScreen(new ItemSelectionScreen(this, value.getValue(),
-                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM, selected));
+                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM,
+                                definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                                        ? SlimeSpawnRules::supportsPrevention : item -> true, selected));
                     }
                 }));
             }

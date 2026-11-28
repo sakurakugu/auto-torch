@@ -4,8 +4,9 @@ import com.sakurakugu.autotorch.AutoTorch;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
-/** 服务端返回给客户端的照明任务进度快照。placementItem 是任务实际使用的放置物品注册 ID，没有任务时为空串。 */
-public record TaskStatusPayload(boolean running, int percent, int placed, String placementItem)
+/** 服务端返回照明与防生成材料各自的放置数量和物品 ID；没有相应阶段时 ID 为空串。 */
+public record TaskStatusPayload(boolean running, int percent, int placed, String placementItem,
+        int slimePrevented, String slimePreventionItem)
         implements AutoTorchPayload {
     // 该构造器在 1.21 起标记为待删除，但 common 源码还要给 fabric 编译
     // （原版映射没有 fromNamespaceAndPath/parse 等工厂方法），只能保留构造器写法；
@@ -15,7 +16,7 @@ public record TaskStatusPayload(boolean running, int percent, int placed, String
 
     public static TaskStatusPayload decode(FriendlyByteBuf buffer) {
         return new TaskStatusPayload(buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readUtf(256));
+                buffer.readUtf(256), buffer.readVarInt(), buffer.readUtf(256));
     }
 
     @Override
@@ -24,6 +25,8 @@ public record TaskStatusPayload(boolean running, int percent, int placed, String
         buffer.writeVarInt(percent);
         buffer.writeVarInt(placed);
         buffer.writeUtf(placementItem, 256);
+        buffer.writeVarInt(slimePrevented);
+        buffer.writeUtf(slimePreventionItem, 256);
     }
 
     @Override
