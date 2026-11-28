@@ -291,8 +291,10 @@ public final class LightOverlayState {
 
         int centerY = verticalChanged ? viewCenter.getY() : scanCenter.getY();
         scanCenter = new BlockPos(viewCenter.getX(), centerY, viewCenter.getZ());
-        minY = centerY - downRange;
-        maxY = centerY + upRange;
+        // 1.7.10 的 World.blockExists 对 Y 超出 0~255 直接返回 false；低空世界（如超平坦）
+        // 从相机向下扫描会得到负的 minY，导致所有列都被判为未加载、整片光照显示空白。
+        minY = Math.max(0, centerY - downRange);
+        maxY = Math.min(255, centerY + upRange);
         pruneDistantColumns();
         enqueueVisibleColumns(backgroundColumns);
         return true;
