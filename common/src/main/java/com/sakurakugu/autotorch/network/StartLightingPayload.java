@@ -18,7 +18,9 @@ public record StartLightingPayload(
         boolean undergroundOnly,
         String placementItem,
         int progressIntervalTicks,
-        List<AreaZone> exclusions
+        List<AreaZone> exclusions,
+        boolean preventSlimes,
+        String slimePreventionItem
 ) implements AutoTorchPayload {
     public static final int MAX_EXCLUSIONS = 32;
     public static final ResourceLocation ID = new ResourceLocation(AutoTorch.MOD_ID + ":start_lighting");
@@ -33,7 +35,9 @@ public record StartLightingPayload(
                 buffer.readBoolean(),
                 buffer.readUtf(256),
                 buffer.readVarInt(),
-                readExclusions(buffer)
+                readExclusions(buffer),
+                buffer.readBoolean(),
+                buffer.readUtf(256)
         );
     }
 
@@ -56,6 +60,8 @@ public record StartLightingPayload(
         for (AreaZone exclusion : exclusions) {
             writeZone(buffer, exclusion);
         }
+        buffer.writeBoolean(preventSlimes);
+        buffer.writeUtf(slimePreventionItem, 256);
     }
 
     private static void writeZone(FriendlyByteBuf buffer, AreaZone zone) {
