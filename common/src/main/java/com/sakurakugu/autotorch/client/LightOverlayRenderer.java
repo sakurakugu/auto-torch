@@ -47,11 +47,15 @@ public final class LightOverlayRenderer {
     // 记录几何缓存对应的配置快照，配置变化时丢弃缓存以便按新颜色和线宽重建。
     private static ClientConfigSnapshot geometryConfig;
     private static final RenderType SEE_THROUGH_LINES = AutoTorchRenderTypes.seeThroughLines();
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = List.of();
 
     private LightOverlayRenderer() {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : List.of();
         ClientConfigSnapshot config = ClientConfig.snapshot();
         boolean configChanged = geometryConfig != config;
         geometryConfig = config;
@@ -79,6 +83,7 @@ public final class LightOverlayRenderer {
 
     public static void submit(Vec3 camera, PoseStack poseStack, SubmitNodeCollector collector) {
         ClientConfigSnapshot config = ClientConfig.snapshot();
+        submitSlimeChunkBoundaries(config, camera, poseStack, collector);
         RenderData data = renderData;
         if (data == null) {
             return;
@@ -196,6 +201,39 @@ public final class LightOverlayRenderer {
             buffers.endBatch(RenderTypes.textSeeThrough(NUMBER_TEXTURE));
             buffers.endBatch(RenderTypes.textSeeThrough(MEDIUM_NUMBER_TEXTURE));
         }
+    }
+
+    private static void submitSlimeChunkBoundaries(ClientConfigSnapshot config, Vec3 camera,
+            PoseStack poseStack, SubmitNodeCollector collector) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        if (!LightOverlayState.isEnabled() || !config.lightOverlaySlimeChunkBoundaries
+                || boundaries.isEmpty() || Minecraft.getInstance().level == null) return;
+        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+        float width = Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+        RenderType type = config.lightOverlayRenderThrough ? SEE_THROUGH_LINES : RenderTypes.linesTranslucent();
+        poseStack.pushPose();
+        collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> {
+            for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+                double x0 = boundary.chunkX() * 16.0 - camera.x();
+                double x1 = x0 + 16;
+                double z0 = boundary.chunkZ() * 16.0 - camera.z();
+                double z1 = z0 + 16;
+                double y0 = boundary.minY() - camera.y();
+                double y1 = boundary.maxY() - camera.y();
+                for (int worldY : boundary.horizontalLineYs()) {
+                    double y = worldY - camera.y();
+                    line(pose, buffer, x0, y, z0, x1, y, z0, color, width);
+                    line(pose, buffer, x1, y, z0, x1, y, z1, color, width);
+                    line(pose, buffer, x1, y, z1, x0, y, z1, color, width);
+                    line(pose, buffer, x0, y, z1, x0, y, z0, color, width);
+                }
+                line(pose, buffer, x0, y0, z0, x0, y1, z0, color, width);
+                line(pose, buffer, x1, y0, z0, x1, y1, z0, color, width);
+                line(pose, buffer, x1, y0, z1, x1, y1, z1, color, width);
+                line(pose, buffer, x0, y0, z1, x0, y1, z1, color, width);
+            }
+        });
+        poseStack.popPose();
     }
 
     private static RenderData visibleDrownedData(
