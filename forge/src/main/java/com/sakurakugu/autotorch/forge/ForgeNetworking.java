@@ -29,7 +29,7 @@ import net.minecraftforge.network.PacketDistributor;
 final class ForgeNetworking {
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
             .named(ResourceLocation.tryBuild(AutoTorch.MOD_ID, "main"))
-            .networkProtocolVersion(9)
+            .networkProtocolVersion(10)
             .payloadChannel()
             .play()
             .serverbound()
