@@ -22,10 +22,13 @@ public final class StartLightingPayload implements AutoTorchPayload {
     private final String placementItem;
     private final int progressIntervalTicks;
     private final List<AreaZone> exclusions;
+    private final boolean preventSlimes;
+    private final String slimePreventionItem;
 
     public StartLightingPayload(
             AreaZone selection, int maxTorches, int minSpacing, int lightThreshold,
-            boolean consumeTorches, boolean undergroundOnly, String placementItem, int progressIntervalTicks, List<AreaZone> exclusions
+            boolean consumeTorches, boolean undergroundOnly, String placementItem, int progressIntervalTicks,
+            List<AreaZone> exclusions, boolean preventSlimes, String slimePreventionItem
     ) {
         this.selection = selection;
         this.maxTorches = maxTorches;
@@ -37,6 +40,8 @@ public final class StartLightingPayload implements AutoTorchPayload {
         this.progressIntervalTicks = progressIntervalTicks;
         // 固化列表，避免编码或异步处理期间调用方继续修改数据。
         this.exclusions = Collections.unmodifiableList(new ArrayList<>(exclusions));
+        this.preventSlimes = preventSlimes;
+        this.slimePreventionItem = slimePreventionItem;
     }
 
     public AreaZone selection() { return selection; }
@@ -48,6 +53,8 @@ public final class StartLightingPayload implements AutoTorchPayload {
     public String placementItem() { return placementItem; }
     public int progressIntervalTicks() { return progressIntervalTicks; }
     public List<AreaZone> exclusions() { return exclusions; }
+    public boolean preventSlimes() { return preventSlimes; }
+    public String slimePreventionItem() { return slimePreventionItem; }
 
     public static StartLightingPayload decode(PacketBuffer buffer) {
         return new StartLightingPayload(
@@ -59,7 +66,9 @@ public final class StartLightingPayload implements AutoTorchPayload {
                 buffer.readBoolean(),
                 buffer.readStringFromBuffer(256),
                 buffer.readVarIntFromBuffer(),
-                readExclusions(buffer)
+                readExclusions(buffer),
+                buffer.readBoolean(),
+                buffer.readStringFromBuffer(256)
         );
     }
 
@@ -78,6 +87,8 @@ public final class StartLightingPayload implements AutoTorchPayload {
         for (AreaZone exclusion : exclusions) {
             writeZone(buffer, exclusion);
         }
+        buffer.writeBoolean(preventSlimes);
+        buffer.writeString(slimePreventionItem);
     }
 
     private static void writeZone(PacketBuffer buffer, AreaZone zone) {

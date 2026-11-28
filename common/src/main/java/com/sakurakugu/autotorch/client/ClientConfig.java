@@ -1,5 +1,6 @@
 package com.sakurakugu.autotorch.client;
 
+import com.sakurakugu.autotorch.SlimeSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigBackend;
 import com.sakurakugu.autotorch.config.ConfigDefinitions.BooleanValue;
 import com.sakurakugu.autotorch.config.ConfigDefinitions.IntValue;
@@ -126,11 +127,15 @@ public final class ClientConfig {
                 backend.setDouble(((DoubleValue) definition).key(), parsed);
             } else if (definition instanceof StringValue) {
                 if (!((StringValue) definition).accepts(rawValue)) throw new IllegalArgumentException();
-                if (((StringValue) definition) == SELECTION_TOOL_ITEM || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM) {
+                if (((StringValue) definition) == SELECTION_TOOL_ITEM || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM || ((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
                     Item item = resolveItem(rawValue);
                     if (item == null || (((StringValue) definition) != SELECTION_TOOL_ITEM && !(item instanceof ItemBlock))) {
                         throw new IllegalArgumentException();
                     }
+                }
+                if (((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                        && !SlimeSpawnRules.supportsPrevention(resolveItem(rawValue))) {
+                    throw new IllegalArgumentException();
                 }
                 backend.setString(((StringValue) definition).key(), rawValue);
             }
@@ -165,6 +170,8 @@ public final class ClientConfig {
     public static void setLightOverlayMode(int value) { setInt(LIGHT_OVERLAY_MODE, value); }
     public static boolean detectsSlimes() { return bool(LIGHT_OVERLAY_DETECT_SLIMES); }
     public static void setDetectsSlimes(boolean value) { setBool(LIGHT_OVERLAY_DETECT_SLIMES, value); }
+    public static boolean showsSlimeChunkBoundaries() { return bool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES); }
+    public static void setShowsSlimeChunkBoundaries(boolean value) { setBool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES, value); }
     public static boolean detectsDrowned() { return bool(LIGHT_OVERLAY_DETECT_DROWNED); }
     public static void setDetectsDrowned(boolean value) { setBool(LIGHT_OVERLAY_DETECT_DROWNED, value); }
     public static boolean isSelectionOverlayEnabled() { return bool(SELECTION_OVERLAY_ENABLED); }
@@ -175,6 +182,8 @@ public final class ClientConfig {
     public static void setUsesSmoothSpheres(boolean value) { setBool(SELECTION_OVERLAY_SMOOTH_SPHERES, value); }
     public static int defaultMaxTorches() { return integer(TASK_DEFAULT_MAX_TORCHES); }
     public static void setDefaultMaxTorches(int value) { setInt(TASK_DEFAULT_MAX_TORCHES, value); }
+    public static boolean preventsSlimes() { return bool(TASK_DEFAULT_PREVENT_SLIMES); }
+    public static String slimePreventionItemId() { return string(TASK_DEFAULT_SLIME_PREVENTION_ITEM); }
     public static int defaultMinSpacing() { return integer(TASK_DEFAULT_MIN_SPACING); }
     public static void setDefaultMinSpacing(int value) { setInt(TASK_DEFAULT_MIN_SPACING, value); }
     public static int defaultTaskLightThreshold() { return integer(TASK_DEFAULT_LIGHT_THRESHOLD); }
