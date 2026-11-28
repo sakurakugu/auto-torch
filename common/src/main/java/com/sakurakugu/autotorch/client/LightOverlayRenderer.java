@@ -32,13 +32,18 @@ public final class LightOverlayRenderer {
     private static final double NUMBER_SIZE = 1.0D;
     private static final float NUMBER_TEXTURE_CELL_SIZE = 0.25F;
     private static final List<LightOverlayState.Marker> NO_MARKERS = Collections.emptyList();
+    private static final List<SlimeChunkOverlay.Boundary> NO_BOUNDARIES = Collections.emptyList();
     private static volatile RenderData renderData;
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = NO_BOUNDARIES;
     private static ClientConfigSnapshot renderedConfig;
 
     private LightOverlayRenderer() {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : NO_BOUNDARIES;
         List<LightOverlayState.Marker> markers = LightOverlayState.isEnabled()
                 ? LightOverlayState.markers() : NO_MARKERS;
         LightOverlayState.DisplayMode displayMode = LightOverlayState.displayMode();
@@ -52,7 +57,41 @@ public final class LightOverlayRenderer {
     }
 
     public static void render(Vec3 camera) {
+        renderSlimeChunkBoundaries(camera);
         renderData(camera, renderData, false);
+    }
+
+    /** 史莱姆区块边界：仅当开关开启且存在边界时绘制，穿墙与线宽跟随现有光照显示配置。 */
+    private static void renderSlimeChunkBoundaries(Vec3 camera) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        ClientConfigSnapshot config = ClientConfig.snapshot();
+        if (!LightOverlayState.isEnabled() || !config.lightOverlaySlimeChunkBoundaries
+                || boundaries.isEmpty() || Minecraft.getMinecraft().theWorld == null) {
+            return;
+        }
+        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+        float width = Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+        setupLineRenderState();
+        for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+            double x0 = boundary.chunkX() * 16.0D;
+            double x1 = x0 + 16.0D;
+            double z0 = boundary.chunkZ() * 16.0D;
+            double z1 = z0 + 16.0D;
+            double minY = boundary.minY();
+            double maxY = boundary.maxY();
+            for (Integer worldY : boundary.horizontalLineYs()) {
+                double y = worldY.doubleValue();
+                line(Pose.INSTANCE, null, x0, y, z0, x1, y, z0, color, width, camera);
+                line(Pose.INSTANCE, null, x1, y, z0, x1, y, z1, color, width, camera);
+                line(Pose.INSTANCE, null, x1, y, z1, x0, y, z1, color, width, camera);
+                line(Pose.INSTANCE, null, x0, y, z1, x0, y, z0, color, width, camera);
+            }
+            line(Pose.INSTANCE, null, x0, minY, z0, x0, maxY, z0, color, width, camera);
+            line(Pose.INSTANCE, null, x1, minY, z0, x1, maxY, z0, color, width, camera);
+            line(Pose.INSTANCE, null, x1, minY, z1, x1, maxY, z1, color, width, camera);
+            line(Pose.INSTANCE, null, x0, minY, z1, x0, maxY, z1, color, width, camera);
+        }
+        clearLineRenderState();
     }
 
     private static void renderFiltered(

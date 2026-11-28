@@ -104,7 +104,8 @@ public final class ClientConfigScreen extends Screen {
             }
             boolean itemPicker = definition == ConfigDefinitions.NEARBY_AUTO_TORCH_ITEM
                     || definition == ConfigDefinitions.SELECTION_TOOL_ITEM
-                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM;
+                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM
+                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM;
             boolean colorPicker = definition instanceof ConfigDefinitions.StringValue && definition.key().endsWith("Color");
             EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker ? 144 : 168, 16,
                     LegacyText.string(new net.minecraft.util.ChatComponentText(rowLabel(definition))));
@@ -123,8 +124,13 @@ public final class ClientConfigScreen extends Screen {
                         minecraft.displayGuiScreen(new ColorPickerScreen(this, value.getValue(),
                                 String.valueOf(ClientConfig.get(definition)), selected));
                     } else {
+                        // 防生成材料只显示放置后确实能阻止生成、且不会抬高生成面的方块。
+                        java.util.function.Predicate<net.minecraft.item.Item> allowed = item -> true;
+                        if (definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
+                            allowed = com.sakurakugu.autotorch.SlimeSpawnRules::supportsPrevention;
+                        }
                         minecraft.displayGuiScreen(new ItemSelectionScreen(this, value.getValue(),
-                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM, selected));
+                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM, allowed, selected));
                     }
                 }));
             }

@@ -47,6 +47,7 @@ final class LightingTask {
     private final int progressUpdateIntervalTicks;
     private final AreaZoneIndex exclusions;
     private final Random random;
+    private final SlimePreventionPass slimePrevention;
     private final Map<Long, List<BlockPos>> placedByCell = new HashMap<>();
 
     // scanIndex 在当前扫描轮次中的位置；第二轮会缩短间距以补齐遗漏暗区。
@@ -70,7 +71,9 @@ final class LightingTask {
             net.minecraft.item.ItemBlock placementItem,
             int progressUpdateIntervalTicks,
             List<AreaZone> exclusions,
-            UUID playerId
+            UUID playerId,
+            boolean preventSlimes,
+            net.minecraft.item.ItemBlock slimePreventionItem
     ) {
         this.level = level;
         this.selection = selection;
@@ -88,8 +91,10 @@ final class LightingTask {
         this.placementItem = placementItem;
         this.progressUpdateIntervalTicks = progressUpdateIntervalTicks;
         this.ticksUntilProgressUpdate = progressUpdateIntervalTicks;
-        this.exclusions = new AreaZoneIndex(exclusions.stream()
-                .filter(selection::intersects).collect(Collectors.toList()));
+        this.exclusions = new AreaZoneIndex(exclusions);
+        this.slimePrevention = preventSlimes && level.provider.getDimensionId() == 0
+                ? new SlimePreventionPass(level, selection, scanMin.getY(), scanMax.getY(),
+                this.exclusions, slimePreventionItem, consumeTorches) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()
@@ -103,14 +108,31 @@ final class LightingTask {
         if (player.getServerForPlayer() != level) {
             return finish(player, "message.autotorch.wrong_dimension", 0, 0, placed, placementName());
         }
-        if (maxTorches > 0 && placed >= maxTorches) {
-            return finish(player, "message.autotorch.max_reached", 0, 0, placed, placementName());
+        if (maxTorches > 0 && totalPlacedCount() >= maxTorches) {
+            return finish(player, "message.autotorch.total_max_reached", 0, 0, totalPlacedCount());
         }
 
         int scannedThisTick = 0;
         int placedThisTick = 0;
         // 扫描量和放置量分别限流，兼顾无效位置扫描与方块更新的两类开销。
         while (scannedThisTick < scanBudget && placedThisTick < placeBudget) {
+            if (slimePrevention != null && !slimePrevention.done()) {
+                int remaining = maxTorches == 0 ? placeBudget - placedThisTick
+                        : Math.min(placeBudget - placedThisTick, maxTorches - totalPlacedCount());
+                SlimePreventionPass.Result result = slimePrevention.tick(player,
+                        scanBudget - scannedThisTick, remaining);
+                scannedThisTick += result.scanned();
+                placedThisTick += result.placed();
+                if (result.outOfItems()) {
+                    return finish(player, "message.autotorch.out_of_torches", scannedThisTick, placedThisTick,
+                            slimePrevention.itemName(), slimePrevention.placed());
+                }
+                if (maxTorches > 0 && totalPlacedCount() >= maxTorches) {
+                    return finish(player, "message.autotorch.total_max_reached", scannedThisTick, placedThisTick,
+                            totalPlacedCount());
+                }
+                continue;
+            }
             if (scanIndex >= volume) {
                 if (pass == 0) {
                     // 第一轮按配置间距铺设，第二轮以更小间距填补仍然无光的位置。
@@ -153,9 +175,9 @@ final class LightingTask {
             rememberPlaced(torchPos);
             placed++;
             placedThisTick++;
-            if (maxTorches > 0 && placed >= maxTorches) {
-                return finish(player, "message.autotorch.max_reached", scannedThisTick, placedThisTick,
-                        placed, placementName());
+            if (maxTorches > 0 && totalPlacedCount() >= maxTorches) {
+                return finish(player, "message.autotorch.total_max_reached", scannedThisTick, placedThisTick,
+                        totalPlacedCount());
             }
         }
         return new TickResult(false, scannedThisTick, placedThisTick);
@@ -174,8 +196,8 @@ final class LightingTask {
     }
 
     int progressPercent() {
-        long scanned = (long) pass * volume + scanIndex;
-        return (int) Math.min(100L, scanned * 100L / (volume * 2L));
+        long scanned = (long) pass * volume + scanIndex + (slimePrevention == null ? 0L : slimePrevention.scanned());
+        return (int) Math.min(100L, scanned * 100L / totalVolume());
     }
 
     int placedCount() {
@@ -188,17 +210,47 @@ final class LightingTask {
         return net.minecraft.item.Item.itemRegistry.getNameForObject(placementItem).toString();
     }
 
+    int slimePreventionCount() {
+        return slimePrevention == null ? 0 : slimePrevention.placed();
+    }
+
+    String slimePreventionItemId() {
+        return slimePrevention == null ? "" : slimePrevention.itemId();
+    }
+
+    private int totalPlacedCount() {
+        return placed + slimePreventionCount();
+    }
+
+    private long totalVolume() {
+        return volume * 2L + (slimePrevention == null ? 0L : slimePrevention.volume());
+    }
+
+    /** 替换、取消或服务端关闭任务时补报防生成摘要。 */
+    void reportSlimePrevention(EntityPlayerMP player) {
+        if (slimePrevention != null) {
+            slimePrevention.report(player);
+        }
+    }
+
     private void sendProgress(EntityPlayerMP player) {
-        long scanned = (long) pass * volume + scanIndex;
-        long total = volume * 2L;
-        int percent = (int) Math.min(100L, scanned * 100L / total);
+        int percent = progressPercent();
+        if (slimePrevention != null && !slimePrevention.done()) {
+            int filled = (int) (slimePrevention.scanned() * PROGRESS_BAR_LENGTH / slimePrevention.volume());
+            String bar = EnumChatFormatting.LIGHT_PURPLE + progressBar(filled)
+                    + EnumChatFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
+                    + EnumChatFormatting.RESET;
+            LightingTaskManager.sendSystemMessage(player, new ChatComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
+                    bar, percent, LightingTaskPhase.SLIME_CHUNKS.displayName(), totalPlacedCount()), true);
+            return;
+        }
         int passFilled = (int) Math.min(PROGRESS_BAR_LENGTH,
                 scanIndex * PROGRESS_BAR_LENGTH / volume);
         String bar = formattedProgressBar(pass, passFilled);
         LightingTaskPhase phase = pass == 0 ? LightingTaskPhase.FIRST_PASS : LightingTaskPhase.SECOND_PASS;
         LightingTaskManager.sendSystemMessage(
                 player, new ChatComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
-                        bar, percent, phase.displayName(), placed), true);
+                        bar, percent, phase.displayName(), totalPlacedCount()), true);
     }
 
     IChatComponent placementName() {
@@ -206,13 +258,14 @@ final class LightingTask {
         return new ChatComponentTranslation(placementItem.getUnlocalizedName() + ".name");
     }
 
-    private static TickResult finish(
+    private TickResult finish(
             EntityPlayerMP player,
             String messageKey,
             int scannedThisTick,
             int placedThisTick,
             Object... messageArguments
     ) {
+        reportSlimePrevention(player);
         LightingTaskManager.sendSystemMessage(player, new ChatComponentText(""), true);
         LightingTaskManager.sendSystemMessage(player, new ChatComponentTranslation(messageKey, messageArguments));
         return new TickResult(true, scannedThisTick, placedThisTick);

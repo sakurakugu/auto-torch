@@ -140,7 +140,7 @@ darkConfirmTicks = 10
 retryDelayTicks = 40
 # 水平扫描半径，1~4 格；纵向范围固定 -2~+1。
 horizontalRadius = 2
-# 自动放置使用的方块物品 ID，需放在快捷栏。
+# 自动放置使用的方块物品 ID，需放在副手或快捷栏。
 item = "minecraft:torch"
 
 [lightOverlay]
@@ -159,7 +159,9 @@ upRange = 4
 # 显示样式：0=X 标记，1=数字，2=方框数字。
 mode = 0
 # 是否标记地下史莱姆区块（Y<40 且在史莱姆区块）。
-detectSlimes = false
+detectSlimes = true
+# 独立显示史莱姆区块边界，默认关闭。
+slimeChunkBoundaries = false
 # 是否标记符合原版条件的溺尸刷新位置。
 detectDrowned = false
 # 每 tick 扫描预算，2000~48000，步进 2000。

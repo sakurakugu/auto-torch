@@ -140,7 +140,7 @@ darkConfirmTicks = 10
 retryDelayTicks = 40
 # Horizontal scan radius: 1-4 blocks; vertical range is fixed at -2 to +1.
 horizontalRadius = 2
-# Block item to place; keep it in your hotbar.
+# Block item to place; keep it in your offhand or hotbar.
 item = "minecraft:torch"
 
 [lightOverlay]
@@ -159,7 +159,9 @@ upRange = 4
 # Display style: 0 = X markers, 1 = numbers, 2 = boxed numbers.
 mode = 0
 # Whether to mark underground slime chunks (below Y 40 inside a slime chunk).
-detectSlimes = false
+detectSlimes = true
+# Independently display slime chunk boundaries (off by default).
+slimeChunkBoundaries = false
 # Whether to mark locations that meet the vanilla spawning conditions for drowned.
 detectDrowned = false
 # Scan budget per tick: 2000-48000, step 2000.
