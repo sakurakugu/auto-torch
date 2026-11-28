@@ -12,6 +12,20 @@ sourceSets.main {
     resources.srcDir project(':common').file('src/main/resources')
 }
 
+// NeoForge 20.6 的传递依赖 net.minecraftforge:unsafe:0.2.0 声明了 log4j 动态版本（2.11.+）。
+// Maven Central 访问异常时，动态版本需要列版本号（maven-metadata.xml）会直接导致
+// :neoforge:createMinecraftArtifacts 解析中止；把 log4j 组排他地指向公共镜像，保证解析可用。
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://maven.aliyun.com/repository/public' }
+        }
+        filter {
+            includeGroup 'org.apache.logging.log4j'
+        }
+    }
+}
+
 neoForge {
     version = project.neo_version
 
