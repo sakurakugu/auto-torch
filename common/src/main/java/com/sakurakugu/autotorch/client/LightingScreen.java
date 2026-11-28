@@ -668,7 +668,7 @@ public final class LightingScreen extends Screen {
                     !includeSkyLight,
                     ClientConfig.stringValue(ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM),
                     ClientConfig.intValue(ConfigDefinitions.TASK_PROGRESS_INTERVAL),
-                    SelectionState.exclusions()
+                    SelectionState.exclusions(), ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId()
             ));
             onClose();
         } catch (IllegalArgumentException exception) {
