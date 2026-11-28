@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
+import com.sakurakugu.autotorch.SlimeSpawnRules;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -20,10 +21,10 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
 import org.jspecify.annotations.Nullable;
 
 /** 维护仅在客户端执行的光照风险扫描，以及供渲染使用的不可变快照。 */
@@ -51,6 +52,7 @@ public final class LightOverlayState {
     private static final LongLinkedOpenHashSet backgroundColumns = new LongLinkedOpenHashSet();
     private static final LongLinkedOpenHashSet verificationColumns = new LongLinkedOpenHashSet();
     private static List<MarkerColumn> markerColumns = List.of();
+    private static List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = List.of();
 
     private LightOverlayState() {
     }
@@ -121,6 +123,19 @@ public final class LightOverlayState {
         slimeDetectionEnabled = value;
         ClientConfig.setDetectsSlimes(value);
         clearScan();
+    }
+
+    public static boolean showsSlimeChunkBoundaries() {
+        return ClientConfig.showsSlimeChunkBoundaries();
+    }
+
+    public static void setSlimeChunkBoundariesEnabled(boolean value) {
+        ClientConfig.setShowsSlimeChunkBoundaries(value);
+        if (!value) slimeChunkBoundaries = List.of();
+    }
+
+    static List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries() {
+        return slimeChunkBoundaries;
     }
 
     /** 服务端登录时同步世界种子，用于客户端复现史莱姆区块判定。 */
@@ -214,12 +229,14 @@ public final class LightOverlayState {
             clearScan();
         }
         if (!enabled || currentLevel == null) {
+            slimeChunkBoundaries = List.of();
             if (currentLevel == null) {
                 worldSeed = null;
             }
             return;
         }
 
+        updateSlimeChunkBoundaries(currentLevel, viewCenter);
         boolean visibleAreaChanged = updateVisibleArea(viewCenter);
         if (--ticksUntilVerification <= 0) {
             enqueueVisibleColumns(verificationColumns);
@@ -247,6 +264,19 @@ public final class LightOverlayState {
         backgroundColumns.clear();
         verificationColumns.clear();
         markerColumns = List.of();
+        slimeChunkBoundaries = List.of();
+    }
+
+    private static void updateSlimeChunkBoundaries(ClientLevel currentLevel, BlockPos center) {
+        Long seed = worldSeed;
+        if (!showsSlimeChunkBoundaries() || seed == null || !currentLevel.dimension().equals(Level.OVERWORLD)) {
+            slimeChunkBoundaries = List.of();
+            return;
+        }
+        List<SlimeChunkOverlay.Boundary> next = SlimeChunkOverlay.boundaries(center,
+                horizontalRange, currentLevel.getMinY(), currentLevel.getMaxY(),
+                (x, z) -> currentLevel.hasChunk(x, z) && SlimeSpawnRules.isSlimeChunk(x, z, seed));
+        if (!next.equals(slimeChunkBoundaries)) slimeChunkBoundaries = next;
     }
 
     private static boolean updateVisibleArea(BlockPos viewCenter) {
@@ -474,6 +504,10 @@ public final class LightOverlayState {
             return null;
         }
 
+        int blockLight = level.getBrightness(LightLayer.BLOCK, feet);
+        if (isSlimeRisk(level, feet, blockLight)) {
+            return marker(level, feet, RiskType.SLIME);
+        }
         if (!feetState.getCollisionShape(level, feet).isEmpty()
                 || !headState.getCollisionShape(level, head).isEmpty()) {
             return null;
@@ -481,10 +515,6 @@ public final class LightOverlayState {
 
         if (!Block.isFaceFull(floor.getCollisionShape(level, floorPos), Direction.UP)) {
             return null;
-        }
-        int blockLight = level.getBrightness(LightLayer.BLOCK, feet);
-        if (isSlimeRisk(level, feet, blockLight)) {
-            return marker(level, feet, RiskType.SLIME);
         }
         if (!SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, feet, EntityTypes.ZOMBIE)) {
             return null;
@@ -498,8 +528,7 @@ public final class LightOverlayState {
     }
 
     private static boolean isSlimeRisk(ClientLevel level, BlockPos feet, int blockLight) {
-        if (!slimeDetectionEnabled
-                || !SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, feet, EntityTypes.SLIME)) {
+        if (!slimeDetectionEnabled || !level.dimension().equals(Level.OVERWORLD)) {
             return false;
         }
         boolean surfaceSlime = blockLight <= 7
@@ -507,15 +536,12 @@ public final class LightOverlayState {
                 && feet.getY() < 70
                 && level.getBiome(feet).is(BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS);
         boolean chunkSlime = feet.getY() < 40 && isSlimeChunk(feet);
-        return surfaceSlime || chunkSlime;
+        return (surfaceSlime || chunkSlime) && SlimeSpawnRules.isSpawnPositionOk(level, feet);
     }
 
     private static boolean isSlimeChunk(BlockPos pos) {
         Long seed = worldSeed;
-        return seed != null
-                && WorldgenRandom.seedSlimeChunk(
-                Math.floorDiv(pos.getX(), 16), Math.floorDiv(pos.getZ(), 16), seed, 987234911L)
-                .nextInt(10) == 0;
+        return seed != null && com.sakurakugu.autotorch.SlimeSpawnRules.isSlimeChunk(pos, seed);
     }
 
     private static boolean isDrownedRisk(
