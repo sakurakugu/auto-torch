@@ -45,9 +45,9 @@ public final class ConfigDefinitions {
     public static final IntValue LIGHT_OVERLAY_MODE = integer("lightOverlay.mode", 0, 0, 2,
             "光照显示样式\n0=X 标记，1=数字，2=方框数字");
     public static final BooleanValue LIGHT_OVERLAY_DETECT_SLIMES = bool("lightOverlay.detectSlimes", true,
-            "史莱姆检测\n以紫色标记符合生成环境和完整碰撞空间条件的位置，与防生成铺设共用空间判定；忽略随机概率和临时实体");
+            "史莱姆检测\n标记符合原版条件的史莱姆刷新位置，显示为紫色");
     public static final BooleanValue LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES = bool("lightOverlay.slimeChunkBoundaries", false,
-            "史莱姆区块边界\n横向跟随光照显示范围，高度固定为世界底部至 Y=40，每隔 16 格绘制子区块横线；与风险检测独立，铺设后仍显示，需要世界种子且只显示已加载的主世界史莱姆区块");
+            "史莱姆区块边界\n横向跟随光照显示范围，高度固定为世界底部至 Y=40，每隔 16 格绘制子区块横线。");
     public static final BooleanValue LIGHT_OVERLAY_DETECT_DROWNED = bool("lightOverlay.detectDrowned", false,
             "溺尸检测\n标记符合原版条件的溺尸刷新位置，需要逐帧检测水柱，显示为青色");
     public static final IntValue LIGHT_OVERLAY_SCAN_BUDGET = stepped("lightOverlay.scanBudgetPerTick", 12_000, 2_000, 48_000, 2_000,
