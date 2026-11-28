@@ -50,6 +50,7 @@ public final class LightOverlayRenderer {
     private static ClientConfigSnapshot geometryConfig;
     private static volatile RenderData drownedRenderData;
     private static DrownedMarkerVisibility drownedMarkerVisibility = (level, camera, marker) -> false;
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = List.of();
     private LightOverlayRenderer() {
     }
 
@@ -59,6 +60,9 @@ public final class LightOverlayRenderer {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : List.of();
         ClientConfigSnapshot config = ClientConfig.snapshot();
         boolean configChanged = geometryConfig != config;
         geometryConfig = config;
@@ -81,6 +85,7 @@ public final class LightOverlayRenderer {
 
     public static void render(Vec3 camera, PoseStack poseStack, MultiBufferSource buffers) {
         ClientConfigSnapshot config = ClientConfig.snapshot();
+        renderSlimeChunkBoundaries(config, camera, poseStack, buffers);
         RenderData data = renderData;
         if (data == null) {
             return;
@@ -125,6 +130,40 @@ public final class LightOverlayRenderer {
     /** 在当前世界渲染阶段结束数字批次，避免共享缓冲区延迟提交到错误的相机矩阵。 */
     public static void endBatches(MultiBufferSource.BufferSource buffers) {
         AutoTorchRenderTypes.endNumberBatches(buffers);
+    }
+
+    /** 绘制史莱姆区块边界线；1.16.5 通过 MultiBufferSource 立即提交线段。 */
+    private static void renderSlimeChunkBoundaries(ClientConfigSnapshot config, Vec3 camera,
+            PoseStack poseStack, MultiBufferSource buffers) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        if (!LightOverlayState.isEnabled() || !config.lightOverlaySlimeChunkBoundaries
+                || boundaries.isEmpty() || Minecraft.getInstance().level == null) return;
+        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+        float width = Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+        VertexConsumer buffer = buffers.getBuffer(
+                AutoTorchRenderTypes.lines(width, config.lightOverlayRenderThrough));
+        poseStack.pushPose();
+        PoseStack.Pose pose = poseStack.last();
+        for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+            double x0 = boundary.chunkX() * 16.0 - camera.x();
+            double x1 = x0 + 16;
+            double z0 = boundary.chunkZ() * 16.0 - camera.z();
+            double z1 = z0 + 16;
+            double y0 = boundary.minY() - camera.y();
+            double y1 = boundary.maxY() - camera.y();
+            for (int worldY : boundary.horizontalLineYs()) {
+                double y = worldY - camera.y();
+                line(pose, buffer, x0, y, z0, x1, y, z0, color);
+                line(pose, buffer, x1, y, z0, x1, y, z1, color);
+                line(pose, buffer, x1, y, z1, x0, y, z1, color);
+                line(pose, buffer, x0, y, z1, x0, y, z0, color);
+            }
+            line(pose, buffer, x0, y0, z0, x0, y1, z0, color);
+            line(pose, buffer, x1, y0, z0, x1, y1, z0, color);
+            line(pose, buffer, x1, y0, z1, x1, y1, z1, color);
+            line(pose, buffer, x0, y0, z1, x0, y1, z1, color);
+        }
+        poseStack.popPose();
     }
 
     private static void renderGeometry(

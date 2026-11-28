@@ -26,6 +26,7 @@ public final class ClientConfigSnapshot {
     public final int lightOverlayUpRange;
     public final int lightOverlayMode;
     public final boolean lightOverlayDetectSlimes;
+    public final boolean lightOverlaySlimeChunkBoundaries;
     public final boolean lightOverlayDetectDrowned;
     public final int lightOverlayScanBudget;
     public final int lightOverlayRefreshInterval;
@@ -91,6 +92,7 @@ public final class ClientConfigSnapshot {
         lightOverlayUpRange = integer(LIGHT_OVERLAY_UP_RANGE);
         lightOverlayMode = integer(LIGHT_OVERLAY_MODE);
         lightOverlayDetectSlimes = bool(LIGHT_OVERLAY_DETECT_SLIMES);
+        lightOverlaySlimeChunkBoundaries = bool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES);
         lightOverlayDetectDrowned = bool(LIGHT_OVERLAY_DETECT_DROWNED);
         lightOverlayScanBudget = integer(LIGHT_OVERLAY_SCAN_BUDGET);
         lightOverlayRefreshInterval = integer(LIGHT_OVERLAY_REFRESH_INTERVAL);
