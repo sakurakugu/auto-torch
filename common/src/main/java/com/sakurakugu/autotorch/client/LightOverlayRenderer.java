@@ -118,6 +118,8 @@ public final class LightOverlayRenderer {
 
     public static void render(Vec3 camera, PoseStack poseStack, MultiBufferSource.BufferSource buffers) {
         ClientConfigSnapshot config = ClientConfig.snapshot();
+        // Forge 26.1.2 走 MultiBufferSource 通道，边框必须在这里绘制，不能只画在 submit 通道。
+        renderSlimeChunkBoundaries(config, camera, poseStack, buffers);
         RenderData data = renderData;
         if (data == null) {
             return;
@@ -181,6 +183,9 @@ public final class LightOverlayRenderer {
      * 其时的视图矩阵已切换，标记会随相机移动。
      */
     public static void endBatches(MultiBufferSource.BufferSource buffers) {
+        // 边框独立于风险标记：即使没有标记数据，也要提交边框使用的线批次。
+        buffers.endBatch(ClientConfig.isLightOverlayRenderThrough()
+                ? SEE_THROUGH_LINES : RenderTypes.linesTranslucent());
         RenderData data = renderData;
         if (data == null) {
             return;
@@ -206,34 +211,66 @@ public final class LightOverlayRenderer {
     private static void submitSlimeChunkBoundaries(ClientConfigSnapshot config, Vec3 camera,
             PoseStack poseStack, SubmitNodeCollector collector) {
         List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
-        if (!LightOverlayState.isEnabled() || !config.lightOverlaySlimeChunkBoundaries
-                || boundaries.isEmpty() || Minecraft.getInstance().level == null) return;
-        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
-        float width = Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
-        RenderType type = config.lightOverlayRenderThrough ? SEE_THROUGH_LINES : RenderTypes.linesTranslucent();
+        if (!shouldRenderSlimeChunkBoundaries(config, boundaries)) return;
+        int color = boundaryColor(config);
+        float width = boundaryWidth(config);
         poseStack.pushPose();
-        collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> {
-            for (SlimeChunkOverlay.Boundary boundary : boundaries) {
-                double x0 = boundary.chunkX() * 16.0 - camera.x();
-                double x1 = x0 + 16;
-                double z0 = boundary.chunkZ() * 16.0 - camera.z();
-                double z1 = z0 + 16;
-                double y0 = boundary.minY() - camera.y();
-                double y1 = boundary.maxY() - camera.y();
-                for (int worldY : boundary.horizontalLineYs()) {
-                    double y = worldY - camera.y();
-                    line(pose, buffer, x0, y, z0, x1, y, z0, color, width);
-                    line(pose, buffer, x1, y, z0, x1, y, z1, color, width);
-                    line(pose, buffer, x1, y, z1, x0, y, z1, color, width);
-                    line(pose, buffer, x0, y, z1, x0, y, z0, color, width);
-                }
-                line(pose, buffer, x0, y0, z0, x0, y1, z0, color, width);
-                line(pose, buffer, x1, y0, z0, x1, y1, z0, color, width);
-                line(pose, buffer, x1, y0, z1, x1, y1, z1, color, width);
-                line(pose, buffer, x0, y0, z1, x0, y1, z1, color, width);
-            }
-        });
+        collector.submitCustomGeometry(poseStack, boundaryRenderType(config),
+                (pose, buffer) -> submitSlimeChunkBoundaryLines(pose, buffer, boundaries, camera, color, width));
         poseStack.popPose();
+    }
+
+    /** Forge 26.1.2 的覆盖层走 MultiBufferSource 通道，边框需要在这里单独提交。 */
+    private static void renderSlimeChunkBoundaries(ClientConfigSnapshot config, Vec3 camera,
+            PoseStack poseStack, MultiBufferSource.BufferSource buffers) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        if (!shouldRenderSlimeChunkBoundaries(config, boundaries)) return;
+        poseStack.pushPose();
+        submitSlimeChunkBoundaryLines(poseStack.last(), buffers.getBuffer(boundaryRenderType(config)),
+                boundaries, camera, boundaryColor(config), boundaryWidth(config));
+        poseStack.popPose();
+    }
+
+    private static boolean shouldRenderSlimeChunkBoundaries(ClientConfigSnapshot config,
+            List<SlimeChunkOverlay.Boundary> boundaries) {
+        return LightOverlayState.isEnabled() && config.lightOverlaySlimeChunkBoundaries
+                && !boundaries.isEmpty() && Minecraft.getInstance().level != null;
+    }
+
+    private static int boundaryColor(ClientConfigSnapshot config) {
+        return (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+    }
+
+    private static float boundaryWidth(ClientConfigSnapshot config) {
+        return Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+    }
+
+    private static RenderType boundaryRenderType(ClientConfigSnapshot config) {
+        return config.lightOverlayRenderThrough ? SEE_THROUGH_LINES : RenderTypes.linesTranslucent();
+    }
+
+    /** 每个区块 4 条水平闭合环与 4 条竖直棱，供 submit 与 MultiBufferSource 两条通道共用。 */
+    private static void submitSlimeChunkBoundaryLines(PoseStack.Pose pose, VertexConsumer buffer,
+            List<SlimeChunkOverlay.Boundary> boundaries, Vec3 camera, int color, float width) {
+        for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+            double x0 = boundary.chunkX() * 16.0 - camera.x();
+            double x1 = x0 + 16;
+            double z0 = boundary.chunkZ() * 16.0 - camera.z();
+            double z1 = z0 + 16;
+            double y0 = boundary.minY() - camera.y();
+            double y1 = boundary.maxY() - camera.y();
+            for (int worldY : boundary.horizontalLineYs()) {
+                double y = worldY - camera.y();
+                line(pose, buffer, x0, y, z0, x1, y, z0, color, width);
+                line(pose, buffer, x1, y, z0, x1, y, z1, color, width);
+                line(pose, buffer, x1, y, z1, x0, y, z1, color, width);
+                line(pose, buffer, x0, y, z1, x0, y, z0, color, width);
+            }
+            line(pose, buffer, x0, y0, z0, x0, y1, z0, color, width);
+            line(pose, buffer, x1, y0, z0, x1, y1, z0, color, width);
+            line(pose, buffer, x1, y0, z1, x1, y1, z1, color, width);
+            line(pose, buffer, x0, y0, z1, x0, y1, z1, color, width);
+        }
     }
 
     private static RenderData visibleDrownedData(
