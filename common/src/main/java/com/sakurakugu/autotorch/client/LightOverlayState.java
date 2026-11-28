@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.sakurakugu.autotorch.SlimeSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldEntitySpawner;
 import net.minecraft.util.math.BlockPos;
@@ -44,6 +46,7 @@ public final class LightOverlayState {
     private static final Set<Long> backgroundColumns = new LinkedHashSet<>();
     private static final Set<Long> verificationColumns = new LinkedHashSet<>();
     private static List<MarkerColumn> markerColumns = Collections.emptyList();
+    private static List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = Collections.emptyList();
 
     private LightOverlayState() {
     }
@@ -114,6 +117,21 @@ public final class LightOverlayState {
         slimeDetectionEnabled = value;
         ClientConfig.setDetectsSlimes(value);
         clearScan();
+    }
+
+    public static boolean showsSlimeChunkBoundaries() {
+        return ClientConfig.showsSlimeChunkBoundaries();
+    }
+
+    public static void setSlimeChunkBoundariesEnabled(boolean value) {
+        ClientConfig.setShowsSlimeChunkBoundaries(value);
+        if (!value) {
+            slimeChunkBoundaries = Collections.emptyList();
+        }
+    }
+
+    static List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries() {
+        return slimeChunkBoundaries;
     }
 
     /** 设置当前世界种子，用于客户端复现史莱姆区块算法。 */
@@ -208,6 +226,7 @@ public final class LightOverlayState {
             clearScan();
         }
         if (!enabled || currentLevel == null) {
+            slimeChunkBoundaries = Collections.emptyList();
             // 退出世界时清除世界种子，避免下一次连接在同步前沿用旧世界的数据。
             if (currentLevel == null) {
                 setWorldSeedUnavailable();
@@ -215,6 +234,7 @@ public final class LightOverlayState {
             return;
         }
 
+        updateSlimeChunkBoundaries(currentLevel, viewCenter);
         boolean visibleAreaChanged = updateVisibleArea(viewCenter);
         if (--ticksUntilVerification <= 0) {
             enqueueVisibleColumns(verificationColumns);
@@ -241,6 +261,25 @@ public final class LightOverlayState {
         backgroundColumns.clear();
         verificationColumns.clear();
         markerColumns = Collections.emptyList();
+        slimeChunkBoundaries = Collections.emptyList();
+    }
+
+    /** 只收集已加载的主世界史莱姆区块；关闭、未同步种子或退出世界时清空。 */
+    private static void updateSlimeChunkBoundaries(World currentLevel, BlockPos center) {
+        Long seed = worldSeed;
+        if (!showsSlimeChunkBoundaries() || seed == null
+                || currentLevel.provider.getDimensionType() != DimensionType.OVERWORLD) {
+            slimeChunkBoundaries = Collections.emptyList();
+            return;
+        }
+        final World level = currentLevel;
+        final long worldSeedValue = seed.longValue();
+        List<SlimeChunkOverlay.Boundary> next = SlimeChunkOverlay.boundaries(center, horizontalRange, 0, 256,
+                (x, z) -> level.isBlockLoaded(new BlockPos(x.intValue() * 16, 0, z.intValue() * 16))
+                        && SlimeSpawnRules.isSlimeChunk(x.intValue(), z.intValue(), worldSeedValue));
+        if (!next.equals(slimeChunkBoundaries)) {
+            slimeChunkBoundaries = next;
+        }
     }
 
     private static boolean updateVisibleArea(BlockPos viewCenter) {
@@ -463,6 +502,12 @@ public final class LightOverlayState {
             return null;
         }
 
+        int blockLight = level.getLightFor(EnumSkyBlock.BLOCK, feet);
+        // 老版本只判定地下史莱姆区块：Y<40 且位于史莱姆区块，与防生成铺设共用空间判定。
+        if (isSlimeRisk(level, feet)) {
+            return marker(level, feet, RiskType.SLIME);
+        }
+
         if (feetState.getCollisionBoundingBox(level, feet) != net.minecraft.block.Block.NULL_AABB
                 || headState.getCollisionBoundingBox(level, head) != net.minecraft.block.Block.NULL_AABB) {
             return null;
@@ -475,11 +520,6 @@ public final class LightOverlayState {
                 EntityLiving.SpawnPlacementType.ON_GROUND, level, feet)) {
             return null;
         }
-        int blockLight = level.getLightFor(EnumSkyBlock.BLOCK, feet);
-        // 老版本只判定地下史莱姆区块：Y<40 且位于史莱姆区块。
-        if (slimeDetectionEnabled && feet.getY() < 40 && isSlimeChunk(feet)) {
-            return marker(level, feet, RiskType.SLIME);
-        }
         return new Marker(
                 feet.toImmutable(),
                 blockLight,
@@ -488,18 +528,18 @@ public final class LightOverlayState {
         );
     }
 
-    /** 与 vanilla 一致的史莱姆区块判定；老版本没有可靠的 WorldgenRandom 映射，改用手写种子公式。 */
+    /** 老版本只判定地下史莱姆区块，生成空间检查与防生成铺设共用。 */
+    private static boolean isSlimeRisk(World level, BlockPos feet) {
+        return slimeDetectionEnabled
+                && level.provider.getDimensionType() == DimensionType.OVERWORLD
+                && feet.getY() < 40
+                && isSlimeChunk(feet)
+                && SlimeSpawnRules.isSpawnPositionOk(level, feet);
+    }
+
     private static boolean isSlimeChunk(BlockPos pos) {
         Long seed = worldSeed;
-        if (seed == null) {
-            return false;
-        }
-        int chunkX = Math.floorDiv(pos.getX(), 16);
-        int chunkZ = Math.floorDiv(pos.getZ(), 16);
-        // 与 vanilla WorldgenRandom.seedSlimeChunk 完全一致的种子公式（int 乘法按原版溢出规则）。
-        long value = seed + (long) (chunkX * chunkX * 4987142) + (long) (chunkX * 5947611)
-                + (long) (chunkZ * chunkZ) * 4392871L + (long) (chunkZ * 389711) ^ 987234911L;
-        return new java.util.Random(value).nextInt(10) == 0;
+        return seed != null && SlimeSpawnRules.isSlimeChunk(pos, seed.longValue());
     }
 
     private static boolean isDrownedRisk(
