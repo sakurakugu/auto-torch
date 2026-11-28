@@ -103,7 +103,8 @@ public final class ClientConfigScreen extends Screen {
             }
             boolean itemPicker = definition == ConfigDefinitions.NEARBY_AUTO_TORCH_ITEM
                     || definition == ConfigDefinitions.SELECTION_TOOL_ITEM
-                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM;
+                    || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM
+                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM;
             boolean colorPicker = definition instanceof ConfigDefinitions.StringValue && definition.key().endsWith("Color");
             EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker ? 144 : 168, 16,
                     LegacyText.string(new net.minecraft.util.text.TextComponentString(rowLabel(definition))));
@@ -123,7 +124,11 @@ public final class ClientConfigScreen extends Screen {
                                 String.valueOf(ClientConfig.get(definition)), selected));
                     } else {
                         minecraft.displayGuiScreen(new ItemSelectionScreen(this, value.getValue(),
-                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM, selected));
+                                definition != ConfigDefinitions.SELECTION_TOOL_ITEM,
+                                definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                                        ? com.sakurakugu.autotorch.SlimeSpawnRules::supportsPrevention
+                                        : item -> true,
+                                selected));
                     }
                 }));
             }

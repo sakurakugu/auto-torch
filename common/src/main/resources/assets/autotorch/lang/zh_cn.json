@@ -154,6 +154,7 @@
   "command.autotorch.overlay_number_rotation": "数字跟随视角: %s",
   "command.autotorch.overlay_mode": "光照显示样式: %s",
   "command.autotorch.overlay_slime": "史莱姆检测: %s",
+  "command.autotorch.overlay_slime_chunks": "史莱姆区块边界: %s",
   "command.autotorch.overlay_drowned": "溺尸检测: %s",
   "command.autotorch.config_defaults": "已恢复 Auto Torch 默认客户端配置。",
   "command.autotorch.server.help": "Auto Torch 服务端命令：/autotorch serverconfig gui|get|set|defaults；区域任务总开关：lightingTask.enabled",
@@ -293,6 +294,7 @@
   "config.autotorch.lightOverlay.upRange": "光照显示向上范围\n相对相机向上扫描的格数，与向下范围之和不超过 64",
   "config.autotorch.lightOverlay.mode": "光照显示样式\n0=X 标记，1=数字，2=方框数字",
   "config.autotorch.lightOverlay.detectSlimes": "史莱姆检测\n标记符合原版条件的史莱姆刷新位置，显示为紫色",
+  "config.autotorch.lightOverlay.slimeChunkBoundaries": "史莱姆区块边界\n横向跟随光照显示范围，高度固定为世界底部至 Y=40，每隔 16 格绘制子区块横线。",
   "config.autotorch.lightOverlay.detectDrowned": "溺尸检测\n标记符合原版条件的溺尸刷新位置，需要逐帧检测水柱，显示为青色",
   "config.autotorch.lightOverlay.scanBudgetPerTick": "光照显示扫描预算\n每 tick 最多扫描的方块数",
   "config.autotorch.lightOverlay.refreshIntervalTicks": "光照显示复查间隔\n定期复查已缓存位置的间隔，单位为 tick",
@@ -347,5 +349,11 @@
   "command.autotorch.server.gui_opened": "已请求打开服务端设置界面（需要客户端安装本模组）",
   "command.autotorch.server.gui_player_only": "服务端设置界面只能由游戏内管理员打开；控制台请使用 get、set 或 defaults。",
   "command.autotorch.server.spacing_order": "间距下限不能大于间距上限。",
-  "command.autotorch.config_scope_reset": "已恢复 %s 的默认配置"
+  "command.autotorch.config_scope_reset": "已恢复 %s 的默认配置",
+  "config.autotorch.lightingTaskDefaults.preventSlimes": "史莱姆防生成\n照明前处理主世界 Y<40 的史莱姆生成位置；相交区块按整个 16×16 计算，保留选区高度和排除区，不受亮度或间距限制",
+  "config.autotorch.lightingTaskDefaults.slimePreventionItem": "史莱姆防生成材料\n按方块放置状态的生成条件和碰撞自动筛选，支持符合条件的模组方块；与照明共用数量上限及物品消耗规则",
+  "message.autotorch.invalid_slime_material": "防生成材料无效：放置后必须阻止史莱姆生成，且顶部不能形成新的生成面。",
+  "message.autotorch.slime_summary": "史莱姆防生成：放置 %s 个 %s；跳过未加载位置 %s 个、无法覆盖的生成位置 %s 个。",
+  "message.autotorch.total_max_reached": "本任务累计放置 %s 个方块，已达到设置上限。",
+  "command.autotorch.task_slime_progress": "史莱姆防生成：已放置 %s 个 %s。"
 }

@@ -31,6 +31,7 @@ final class ItemSelectionScreen extends Screen {
     private final Screen parent;
     private final boolean blocksOnly;
     private final Consumer<String> selected;
+    private final java.util.function.Predicate<Item> allowed;
     private final List<Group> groups = new ArrayList<>();
     private final List<ItemButton> itemButtons = new ArrayList<>();
     private List<ItemStack> filtered = java.util.Arrays.asList();
@@ -46,7 +47,13 @@ final class ItemSelectionScreen extends Screen {
     private IconButton backButton;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
+        this(parent, current, blocksOnly, item -> true, selected);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly,
+            java.util.function.Predicate<Item> allowed, Consumer<String> selected) {
         super(new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.item_picker_title"));
+        this.allowed = allowed;
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
@@ -143,7 +150,8 @@ final class ItemSelectionScreen extends Screen {
         // 配置只保存物品 ID，同一物品的药水、附魔等变体只显示一次。
         LinkedHashMap<Item, ItemStack> items = new LinkedHashMap<>();
         for (ItemStack stack : stacks) {
-            if (stack.isEmpty() || blocksOnly && !(stack.getItem() instanceof ItemBlock)) continue;
+            if (stack.isEmpty() || blocksOnly && !(stack.getItem() instanceof ItemBlock)
+                    || !allowed.test(stack.getItem())) continue;
 
             items.putIfAbsent(stack.getItem(), stack);
         }
