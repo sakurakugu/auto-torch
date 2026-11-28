@@ -44,8 +44,10 @@ public final class ConfigDefinitions {
             "光照显示向上范围\n相对相机向上扫描的格数，与向下范围之和不超过 64");
     public static final IntValue LIGHT_OVERLAY_MODE = integer("lightOverlay.mode", 0, 0, 2,
             "光照显示样式\n0=X 标记，1=数字，2=方框数字");
-    public static final BooleanValue LIGHT_OVERLAY_DETECT_SLIMES = bool("lightOverlay.detectSlimes", false,
+    public static final BooleanValue LIGHT_OVERLAY_DETECT_SLIMES = bool("lightOverlay.detectSlimes", true,
             "史莱姆检测\n标记符合原版条件的史莱姆刷新位置，显示为紫色");
+    public static final BooleanValue LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES = bool("lightOverlay.slimeChunkBoundaries", false,
+            "史莱姆区块边界\n横向跟随光照显示范围，高度固定为世界底部至 Y=40，每隔 16 格绘制子区块横线。");
     public static final BooleanValue LIGHT_OVERLAY_DETECT_DROWNED = bool("lightOverlay.detectDrowned", false,
             "溺尸检测\n标记符合原版条件的溺尸刷新位置，需要逐帧检测水柱，显示为青色");
     public static final IntValue LIGHT_OVERLAY_SCAN_BUDGET = stepped("lightOverlay.scanBudgetPerTick", 12_000, 2_000, 48_000, 2_000,
@@ -109,6 +111,11 @@ public final class ConfigDefinitions {
     public static final StringValue TASK_DEFAULT_PLACEMENT_ITEM = string("lightingTaskDefaults.placementItem", "minecraft:torch",
             "任务放置物品\n可放置方块物品 ID");
 
+    public static final BooleanValue TASK_DEFAULT_PREVENT_SLIMES = bool("lightingTaskDefaults.preventSlimes", false,
+            "史莱姆防生成\n照明前处理主世界 Y<40 的史莱姆生成位置；相交区块按整个 16×16 计算，保留选区高度和排除区，不受亮度或间距限制");
+    public static final StringValue TASK_DEFAULT_SLIME_PREVENTION_ITEM = string("lightingTaskDefaults.slimePreventionItem", "minecraft:rail",
+            "史莱姆防生成材料\n按方块放置状态的生成条件和碰撞自动筛选，支持符合条件的模组方块；与照明共用数量上限及物品消耗规则");
+
     public static final IntValue LIMIT_MAX_BOX_AXIS_LENGTH = integer("limits.maxBoxAxisLength", HARD_MAX_BOX_AXIS_LENGTH, 1, HARD_MAX_BOX_AXIS_LENGTH,
             "长方体选区最大边长\n服务端允许的最大边长，调大会显著增加单个任务的扫描量与选区数据量");
     public static final IntValue LIMIT_MAX_SPHERE_RADIUS = integer("limits.maxSphereRadius", AreaZone.MAX_SPHERE_RADIUS, 1, AreaZone.MAX_SPHERE_RADIUS,
@@ -149,7 +156,7 @@ public final class ConfigDefinitions {
             LIGHT_OVERLAY_NUMBER_ROTATION,
             LIGHT_OVERLAY_HORIZONTAL_RANGE, LIGHT_OVERLAY_DOWN_RANGE, LIGHT_OVERLAY_UP_RANGE,
             LIGHT_OVERLAY_MODE,
-            LIGHT_OVERLAY_DETECT_SLIMES, LIGHT_OVERLAY_DETECT_DROWNED,
+            LIGHT_OVERLAY_DETECT_SLIMES, LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES, LIGHT_OVERLAY_DETECT_DROWNED,
             LIGHT_OVERLAY_SCAN_BUDGET, LIGHT_OVERLAY_REFRESH_INTERVAL, LIGHT_OVERLAY_DROWNED_BUDGET,
             LIGHT_OVERLAY_NEAR_LINE_WIDTH, LIGHT_OVERLAY_FAR_LINE_WIDTH,
             LIGHT_OVERLAY_ALWAYS_RISK_COLOR, LIGHT_OVERLAY_NIGHT_RISK_COLOR,
@@ -165,7 +172,8 @@ public final class ConfigDefinitions {
             TASK_DEFAULT_MAX_TORCHES,
             TASK_DEFAULT_MIN_SPACING, TASK_DEFAULT_LIGHT_THRESHOLD, TASK_DEFAULT_INCLUDE_SKY_LIGHT,
             TASK_DEFAULT_CREATIVE_CONSUMES_TORCHES, TASK_DEFAULT_SURVIVAL_CONSUMES_TORCHES,
-            TASK_PROGRESS_INTERVAL, TASK_DEFAULT_PLACEMENT_ITEM
+            TASK_PROGRESS_INTERVAL, TASK_DEFAULT_PLACEMENT_ITEM,
+            TASK_DEFAULT_PREVENT_SLIMES, TASK_DEFAULT_SLIME_PREVENTION_ITEM
     );
 
     public static final List<Value> SERVER = java.util.Arrays.asList(
