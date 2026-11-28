@@ -1,5 +1,6 @@
 package com.sakurakugu.autotorch.client;
 
+import com.sakurakugu.autotorch.SlimeSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigBackend;
 import com.sakurakugu.autotorch.config.ConfigDefinitions.BooleanValue;
 import com.sakurakugu.autotorch.config.ConfigDefinitions.IntValue;
@@ -124,11 +125,16 @@ public final class ClientConfig {
                 backend.setDouble(((DoubleValue) definition).key(), parsed);
             } else if (definition instanceof StringValue) {
                 if (!((StringValue) definition).accepts(rawValue)) throw new IllegalArgumentException();
-                if (((StringValue) definition) == SELECTION_TOOL_ITEM || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM) {
+                if (((StringValue) definition) == SELECTION_TOOL_ITEM || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM || ((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
                     Item item = resolveItem(rawValue);
                     if (item == null || item == Items.AIR || (((StringValue) definition) != SELECTION_TOOL_ITEM && !(item instanceof BlockItem))) {
                         throw new IllegalArgumentException();
                     }
+                }
+                // 防生成材料必须真的阻止史莱姆生成，否则任务会大量漏放。
+                if (((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                        && !SlimeSpawnRules.supportsPrevention(resolveItem(rawValue))) {
+                    throw new IllegalArgumentException();
                 }
                 backend.setString(((StringValue) definition).key(), rawValue);
             }
@@ -140,6 +146,9 @@ public final class ClientConfig {
             throw new IllegalArgumentException("Invalid value for " + definition.key(), exception);
         }
     }
+
+    public static boolean preventsSlimes() { return bool(TASK_DEFAULT_PREVENT_SLIMES); }
+    public static String slimePreventionItemId() { return string(TASK_DEFAULT_SLIME_PREVENTION_ITEM); }
 
     public static boolean isNearbyAutoTorchEnabled() { return bool(NEARBY_AUTO_TORCH_ENABLED); }
     public static void setNearbyAutoTorchEnabled(boolean value) { setBool(NEARBY_AUTO_TORCH_ENABLED, value); }
@@ -163,6 +172,8 @@ public final class ClientConfig {
     public static void setLightOverlayMode(int value) { setInt(LIGHT_OVERLAY_MODE, value); }
     public static boolean detectsSlimes() { return bool(LIGHT_OVERLAY_DETECT_SLIMES); }
     public static void setDetectsSlimes(boolean value) { setBool(LIGHT_OVERLAY_DETECT_SLIMES, value); }
+    public static boolean showsSlimeChunkBoundaries() { return bool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES); }
+    public static void setShowsSlimeChunkBoundaries(boolean value) { setBool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES, value); }
     public static boolean detectsDrowned() { return bool(LIGHT_OVERLAY_DETECT_DROWNED); }
     public static void setDetectsDrowned(boolean value) { setBool(LIGHT_OVERLAY_DETECT_DROWNED, value); }
     public static boolean isSelectionOverlayEnabled() { return bool(SELECTION_OVERLAY_ENABLED); }

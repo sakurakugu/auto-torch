@@ -36,13 +36,21 @@ public final class LightOverlayRenderer {
     private static final double NUMBER_MARGIN = 0.1D;
     private static final double NUMBER_SIZE = 1.0D;
     private static final float NUMBER_TEXTURE_CELL_SIZE = 0.25F;
+    private static final int SLIME_BOUNDARY_COLOR =
+            (Math.min(160, SLIME_RISK_COLOR >>> 24) << 24) | (SLIME_RISK_COLOR & 0xFFFFFF);
+    private static final float SLIME_BOUNDARY_LINE_WIDTH = 1.5F;
     private static final List<LightOverlayState.Marker> NO_MARKERS = Collections.emptyList();
+    private static final List<SlimeChunkOverlay.Boundary> NO_BOUNDARIES = Collections.emptyList();
     private static volatile RenderData renderData;
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = NO_BOUNDARIES;
 
     private LightOverlayRenderer() {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : NO_BOUNDARIES;
         List<LightOverlayState.Marker> markers = LightOverlayState.isEnabled()
                 ? LightOverlayState.markers() : NO_MARKERS;
         LightOverlayState.DisplayMode displayMode = LightOverlayState.displayMode();
@@ -55,7 +63,37 @@ public final class LightOverlayRenderer {
     }
 
     public static void render(Vec3 camera) {
+        renderSlimeChunkBoundaries(camera);
         renderData(camera, renderData, false);
+    }
+
+    /** 绘制史莱姆区块边界线；1.14.4 使用固定管线的立即模式线段。 */
+    private static void renderSlimeChunkBoundaries(Vec3 camera) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        if (!LightOverlayState.isEnabled() || !ClientConfig.showsSlimeChunkBoundaries()
+                || boundaries.isEmpty() || Minecraft.getInstance().level == null) {
+            return;
+        }
+        setupLineRenderState();
+        for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+            double x0 = boundary.chunkX() * 16.0D;
+            double x1 = x0 + 16.0D;
+            double z0 = boundary.chunkZ() * 16.0D;
+            double z1 = z0 + 16.0D;
+            double y0 = boundary.minY();
+            double y1 = boundary.maxY();
+            for (int worldY : boundary.horizontalLineYs()) {
+                line(Pose.INSTANCE, null, x0, worldY, z0, x1, worldY, z0, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+                line(Pose.INSTANCE, null, x1, worldY, z0, x1, worldY, z1, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+                line(Pose.INSTANCE, null, x1, worldY, z1, x0, worldY, z1, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+                line(Pose.INSTANCE, null, x0, worldY, z1, x0, worldY, z0, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+            }
+            line(Pose.INSTANCE, null, x0, y0, z0, x0, y1, z0, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+            line(Pose.INSTANCE, null, x1, y0, z0, x1, y1, z0, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+            line(Pose.INSTANCE, null, x1, y0, z1, x1, y1, z1, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+            line(Pose.INSTANCE, null, x0, y0, z1, x0, y1, z1, SLIME_BOUNDARY_COLOR, SLIME_BOUNDARY_LINE_WIDTH, camera);
+        }
+        clearLineRenderState();
     }
 
     private static void renderFiltered(

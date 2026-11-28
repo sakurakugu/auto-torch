@@ -178,6 +178,7 @@
   "config.autotorch.lightOverlay.upRange": "Light overlay up range\nBlocks scanned above the camera; the sum with the down range cannot exceed 64.",
   "config.autotorch.lightOverlay.mode": "Light overlay mode\n0 = X marks, 1 = numbers, 2 = boxed numbers.",
   "config.autotorch.lightOverlay.detectSlimes": "Slime detection\nMarks valid slime spawn spots in purple.",
+  "config.autotorch.lightOverlay.slimeChunkBoundaries": "Slime chunk boundaries\nFollows the horizontal overlay range, with fixed height from the world bottom to Y 40 and rings at 16-block section boundaries.",
   "config.autotorch.lightOverlay.detectDrowned": "Drowned detection\nMarks valid drowned spawn spots in cyan; water columns are checked every frame.",
   "config.autotorch.lightOverlay.scanBudgetPerTick": "Light overlay scan budget\nMaximum blocks scanned per tick.",
   "config.autotorch.lightOverlay.refreshIntervalTicks": "Light overlay refresh interval\nHow often cached positions are rechecked, in ticks.",
@@ -277,6 +278,7 @@
   "command.autotorch.overlay_number_rotation": "Light overlay number rotation: %s",
   "command.autotorch.overlay_mode": "Light overlay mode: %s",
   "command.autotorch.overlay_slime": "Slime detection: %s",
+  "command.autotorch.overlay_slime_chunks": "Slime chunk boundaries: %s",
   "command.autotorch.overlay_drowned": "Drowned detection: %s",
   "command.autotorch.config_defaults": "Reset Auto Torch client configuration to defaults.",
   "command.autotorch.server.help": "Auto Torch server commands: /autotorch serverconfig gui|get|set|defaults; interval task toggle: lightingTask.enabled",
@@ -336,5 +338,11 @@
   "command.autotorch.task_cancel_requested": "Requested lighting task cancellation",
   "command.autotorch.task_running": "Lighting task running: %s%% scanned, placed %s × %s",
   "command.autotorch.task_idle": "There is no running lighting task",
-  "command.autotorch.config_scope_reset": "Restored defaults for %s"
+  "command.autotorch.config_scope_reset": "Restored defaults for %s",
+  "config.autotorch.lightingTaskDefaults.preventSlimes": "Slime prevention\nBefore lighting, covers Overworld slime spawn spots below Y 40; expands intersecting chunks to 16x16, preserves selection height and exclusions, and ignores light and spacing.",
+  "config.autotorch.lightingTaskDefaults.slimePreventionItem": "Slime prevention material\nAutomatically filtered by spawn rules and collision of the placed state, including compatible mod blocks; shares the lighting placement limit and inventory consumption rules.",
+  "message.autotorch.invalid_slime_material": "Invalid prevention material: the placed state must block slime spawning without creating a new spawn surface on top.",
+  "message.autotorch.slime_summary": "Slime prevention: placed %s x %s; skipped %s unloaded positions and %s spawn spots that could not be covered.",
+  "message.autotorch.total_max_reached": "Reached the configured limit after placing %s blocks in this task.",
+  "command.autotorch.task_slime_progress": "Slime prevention: placed %s x %s."
 }

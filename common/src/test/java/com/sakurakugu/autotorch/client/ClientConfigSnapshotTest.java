@@ -16,6 +16,25 @@ class ClientConfigSnapshotTest {
     }
 
     @Test
+    void slimeBoundariesAndRiskDetectionAreIndependentAndPersistent() {
+        CountingBackend backend = new CountingBackend();
+        ClientConfig.install(backend);
+        assertTrue(ClientConfig.detectsSlimes());
+        assertFalse(ClientConfig.showsSlimeChunkBoundaries());
+        ClientConfig.setDetectsSlimes(false);
+        ClientConfig.setShowsSlimeChunkBoundaries(true);
+        ClientConfig.reload();
+        assertFalse(ClientConfig.snapshot().lightOverlayDetectSlimes);
+        assertTrue(ClientConfig.snapshot().lightOverlaySlimeChunkBoundaries);
+        ClientConfig.setDetectsSlimes(true);
+        assertTrue(ClientConfig.detectsSlimes());
+        assertTrue(ClientConfig.showsSlimeChunkBoundaries());
+        ClientConfig.resetLightOverlayDefaults();
+        assertTrue(ClientConfig.detectsSlimes());
+        assertFalse(ClientConfig.showsSlimeChunkBoundaries());
+    }
+
+    @Test
     void repeatedReadsUseCacheAndReloadPublishesANewSnapshot() {
         CountingBackend backend = new CountingBackend();
         backend.setInt(NEARBY_AUTO_TORCH_SCAN_INTERVAL.key(), 20);
