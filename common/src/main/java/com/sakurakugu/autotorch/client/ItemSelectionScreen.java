@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import com.sakurakugu.autotorch.client.ui.IconButton;
 import com.sakurakugu.autotorch.client.ui.PixelGlyph;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,6 +35,7 @@ final class ItemSelectionScreen extends Screen {
     private final Screen parent;
     private final boolean blocksOnly;
     private final Consumer<String> selected;
+    private final Predicate<Item> allowed;
     private final List<Group> groups = new ArrayList<>();
     private final List<ItemButton> itemButtons = new ArrayList<>();
     private List<ItemStack> filtered = List.of();
@@ -48,7 +50,13 @@ final class ItemSelectionScreen extends Screen {
     private Button next;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
+        this(parent, current, blocksOnly, item -> true, selected);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
+            Consumer<String> selected) {
         super(Component.translatable("screen.autotorch.item_picker_title"));
+        this.allowed = allowed;
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
@@ -124,7 +132,7 @@ final class ItemSelectionScreen extends Screen {
         // 配置只保存物品 ID，同一物品的药水、附魔等变体只显示一次。
         LinkedHashMap<Item, ItemStack> items = new LinkedHashMap<>();
         for (ItemStack stack : stacks) {
-            if (stack.isEmpty() || blocksOnly && !(stack.getItem() instanceof BlockItem)) continue;
+            if (stack.isEmpty() || blocksOnly && !(stack.getItem() instanceof BlockItem) || !allowed.test(stack.getItem())) continue;
             if (minecraft.level != null && !stack.isItemEnabled(minecraft.level.enabledFeatures())) continue;
             items.putIfAbsent(stack.getItem(), stack);
         }

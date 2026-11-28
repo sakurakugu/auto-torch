@@ -69,6 +69,7 @@ public final class ClientStatusJson {
         overlay.addProperty("upRange", LightOverlayState.upRange());
         overlay.addProperty("displayMode", enumName(LightOverlayState.displayMode()));
         overlay.addProperty("slime", LightOverlayState.isSlimeDetectionEnabled());
+        overlay.addProperty("slimeChunkBoundaries", LightOverlayState.showsSlimeChunkBoundaries());
         overlay.addProperty("drowned", LightOverlayState.isDrownedDetectionEnabled());
         return overlay;
     }
@@ -109,6 +110,8 @@ public final class ClientStatusJson {
         } else {
             task.addProperty("maxTorches", maxTorches);
         }
+        task.addProperty("preventSlimes", ClientConfig.preventsSlimes());
+        task.addProperty("slimePreventionItem", ClientConfig.slimePreventionItemId());
         task.addProperty("minSpacing", effectiveDefaultMinSpacing());
         task.addProperty("lightThreshold", ClientConfig.defaultTaskLightThreshold());
         task.addProperty("includeSkyLight", ClientConfig.isDefaultIncludeSkyLight());
