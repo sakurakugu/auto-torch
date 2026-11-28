@@ -40,11 +40,15 @@ public final class LightOverlayRenderer {
     private static volatile RenderData renderData;
     // 记录几何缓存对应的配置快照，配置变化时丢弃缓存以便按新颜色和线宽重建。
     private static ClientConfigSnapshot geometryConfig;
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = List.of();
 
     private LightOverlayRenderer() {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : List.of();
         ClientConfigSnapshot config = ClientConfig.snapshot();
         boolean configChanged = geometryConfig != config;
         geometryConfig = config;
@@ -66,6 +70,7 @@ public final class LightOverlayRenderer {
 
     public static void render(Vec3 camera, PoseStack poseStack, MultiBufferSource buffers) {
         ClientConfigSnapshot config = ClientConfig.snapshot();
+        renderSlimeChunkBoundaries(config, camera, poseStack, buffers);
         RenderData data = renderData;
         if (data == null) {
             return;
@@ -89,9 +94,62 @@ public final class LightOverlayRenderer {
         }
     }
 
+    /** 绘制史莱姆区块边界；边框独立于风险标记，空地面或铺设完成后也需要显示。 */
+    private static void renderSlimeChunkBoundaries(ClientConfigSnapshot config, Vec3 camera,
+            PoseStack poseStack, MultiBufferSource buffers) {
+        if (!showsSlimeChunkBoundaries(config)) return;
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+        boolean seeThrough = config.lightOverlayRenderThrough;
+        poseStack.pushPose();
+        PoseStack.Pose pose = poseStack.last();
+        VertexConsumer buffer = buffers.getBuffer(
+                AutoTorchRenderTypes.lines(slimeChunkBoundaryWidth(config), seeThrough));
+        for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+            double x0 = boundary.chunkX() * 16.0 - camera.x();
+            double x1 = x0 + 16;
+            double z0 = boundary.chunkZ() * 16.0 - camera.z();
+            double z1 = z0 + 16;
+            double y0 = boundary.minY() - camera.y();
+            double y1 = boundary.maxY() - camera.y();
+            for (int worldY : boundary.horizontalLineYs()) {
+                double y = worldY - camera.y();
+                line(pose, buffer, x0, y, z0, x1, y, z0, color);
+                line(pose, buffer, x1, y, z0, x1, y, z1, color);
+                line(pose, buffer, x1, y, z1, x0, y, z1, color);
+                line(pose, buffer, x0, y, z1, x0, y, z0, color);
+            }
+            line(pose, buffer, x0, y0, z0, x0, y1, z0, color);
+            line(pose, buffer, x1, y0, z0, x1, y1, z0, color);
+            line(pose, buffer, x1, y0, z1, x1, y1, z1, color);
+            line(pose, buffer, x0, y0, z1, x0, y1, z1, color);
+        }
+        poseStack.popPose();
+    }
+
+    /** 边框没有风险标记时也要结束批次，避免线框残留在缓冲区。 */
+    private static void endSlimeChunkBoundaryBatch(
+            ClientConfigSnapshot config, MultiBufferSource.BufferSource buffers
+    ) {
+        if (showsSlimeChunkBoundaries(config)) {
+            buffers.endBatch(AutoTorchRenderTypes.lines(slimeChunkBoundaryWidth(config),
+                    config.lightOverlayRenderThrough));
+        }
+    }
+
+    private static boolean showsSlimeChunkBoundaries(ClientConfigSnapshot config) {
+        return LightOverlayState.isEnabled() && config.lightOverlaySlimeChunkBoundaries
+                && !slimeChunkBoundaries.isEmpty() && Minecraft.getInstance().level != null;
+    }
+
+    private static float slimeChunkBoundaryWidth(ClientConfigSnapshot config) {
+        return Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+    }
+
     /** 在世界渲染阶段结束覆盖层批次。 */
     public static void endBatches(MultiBufferSource.BufferSource buffers, Vec3 camera) {
         ClientConfigSnapshot config = ClientConfig.snapshot();
+        endSlimeChunkBoundaryBatch(config, buffers);
         RenderData data = renderData;
         if (data == null) {
             return;
