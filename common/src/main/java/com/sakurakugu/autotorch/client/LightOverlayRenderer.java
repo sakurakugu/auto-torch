@@ -30,13 +30,18 @@ public final class LightOverlayRenderer {
     private static final double NUMBER_SIZE = 1.0D;
     private static final float NUMBER_TEXTURE_CELL_SIZE = 0.25F;
     private static final List<LightOverlayState.Marker> NO_MARKERS = Collections.emptyList();
+    private static final List<SlimeChunkOverlay.Boundary> NO_BOUNDARIES = Collections.emptyList();
     private static volatile RenderData renderData;
+    private static volatile List<SlimeChunkOverlay.Boundary> slimeChunkBoundaries = NO_BOUNDARIES;
     private static ClientConfigSnapshot renderedConfig;
 
     private LightOverlayRenderer() {
     }
 
     public static void extract() {
+        // 边框独立于风险标记，空地面或铺设完成后也需要发布。
+        slimeChunkBoundaries = LightOverlayState.isEnabled()
+                ? LightOverlayState.slimeChunkBoundaries() : NO_BOUNDARIES;
         List<LightOverlayState.Marker> markers = LightOverlayState.isEnabled()
                 ? LightOverlayState.markers() : NO_MARKERS;
         LightOverlayState.DisplayMode displayMode = LightOverlayState.displayMode();
@@ -50,7 +55,54 @@ public final class LightOverlayRenderer {
     }
 
     public static void render(Vec3 camera) {
+        renderSlimeChunkBoundaries(camera);
         renderData(camera, renderData, false);
+    }
+
+    /** 固定管线绘制史莱姆区块边界：每块 4 条水平闭合环与 4 条竖直棱。 */
+    private static void renderSlimeChunkBoundaries(Vec3 camera) {
+        List<SlimeChunkOverlay.Boundary> boundaries = slimeChunkBoundaries;
+        ClientConfigSnapshot config = ClientConfig.snapshot();
+        if (!LightOverlayState.isEnabled() || !config.lightOverlaySlimeChunkBoundaries
+                || boundaries.isEmpty() || Minecraft.getMinecraft().theWorld == null) {
+            return;
+        }
+        int color = (Math.min(160, config.lightOverlayMarkerAlpha) << 24) | config.lightOverlaySlimeColorRgb;
+        float width = Math.min(1.5F, (float) config.lightOverlayNearLineWidth);
+        setupLineRenderState();
+        GlStateManager.lineWidth(width);
+        GL11.glColor4ub((byte) ((color >> 16) & 0xFF), (byte) ((color >> 8) & 0xFF),
+                (byte) (color & 0xFF), (byte) ((color >>> 24) & 0xFF));
+        GL11.glBegin(GL11.GL_LINES);
+        try {
+            for (SlimeChunkOverlay.Boundary boundary : boundaries) {
+                double x0 = boundary.chunkX() * 16.0D - camera.xCoord;
+                double x1 = x0 + 16.0D;
+                double z0 = boundary.chunkZ() * 16.0D - camera.zCoord;
+                double z1 = z0 + 16.0D;
+                double y0 = boundary.minY() - camera.yCoord;
+                double y1 = boundary.maxY() - camera.yCoord;
+                for (Integer worldY : boundary.horizontalLineYs()) {
+                    double y = worldY - camera.yCoord;
+                    boundaryLine(x0, y, z0, x1, y, z0);
+                    boundaryLine(x1, y, z0, x1, y, z1);
+                    boundaryLine(x1, y, z1, x0, y, z1);
+                    boundaryLine(x0, y, z1, x0, y, z0);
+                }
+                boundaryLine(x0, y0, z0, x0, y1, z0);
+                boundaryLine(x1, y0, z0, x1, y1, z0);
+                boundaryLine(x1, y0, z1, x1, y1, z1);
+                boundaryLine(x0, y0, z1, x0, y1, z1);
+            }
+        } finally {
+            GL11.glEnd();
+            clearLineRenderState();
+        }
+    }
+
+    private static void boundaryLine(double x1, double y1, double z1, double x2, double y2, double z2) {
+        GL11.glVertex3d(x1, y1, z1);
+        GL11.glVertex3d(x2, y2, z2);
     }
 
     private static void renderFiltered(

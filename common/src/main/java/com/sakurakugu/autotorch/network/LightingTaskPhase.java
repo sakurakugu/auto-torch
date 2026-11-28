@@ -3,7 +3,7 @@ package com.sakurakugu.autotorch.network;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ChatComponentTranslation;
 
-/** 照明任务的显示阶段；粘液区块和水下补光先预留，不参与当前两轮扫描。 */
+/** 照明任务的显示阶段；史莱姆防生成先执行，水下补光暂时预留。 */
 public enum LightingTaskPhase {
     FIRST_PASS("first_pass"),
     SECOND_PASS("second_pass"),

@@ -91,6 +91,7 @@ class AutoTorchClientCommandsTest {
         child(child(overlay, "up_range"), "value");
         assertToggle(child(overlay, "render_through"));
         assertToggle(child(overlay, "number_rotation"));
+        assertToggle(child(overlay, "slime_chunks"));
         CommandNode<Object> mode = child(overlay, "mode");
         child(mode, "crosses");
         child(mode, "numbers");

@@ -20,7 +20,7 @@ class StartLightingPayloadTest {
                 AreaShape.SPHERE, new BlockPos(-8, 64, 12), new BlockPos(-3, 64, 12));
         StartLightingPayload original = new StartLightingPayload(
                 selection, 256, 7, 3, true, false, "minecraft:torch", 20,
-                Collections.singletonList(exclusion));
+                Collections.singletonList(exclusion), true, "minecraft:rail");
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
 
         try {
@@ -36,6 +36,8 @@ class StartLightingPayloadTest {
             assertEquals("minecraft:torch", decoded.placementItem());
             assertEquals(20, decoded.progressIntervalTicks());
             assertEquals(Collections.singletonList(exclusion), decoded.exclusions());
+            assertTrue(decoded.preventSlimes());
+            assertEquals("minecraft:rail", decoded.slimePreventionItem());
         } finally {
             buffer.release();
         }
