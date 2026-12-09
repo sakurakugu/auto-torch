@@ -1,10 +1,12 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.147' apply false
-    id 'net.fabricmc.fabric-loom' version '1.17.16' apply false
+    id 'net.neoforged.moddev' version '2.0.150' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
     id 'net.minecraftforge.gradle' version '[7.0.17,8)' apply false
 }
 
 ext.minecraft_version_range = "[${minecraft_version}]"
+// Forge 26.4 尚未发布，forge_enabled 为 false 时不构建 Forge 端
+def forgeEnabled = (findProperty('forge_enabled') ?: 'false').toString().toBoolean()
 
 allprojects {
     group = mod_group_id
@@ -30,16 +32,21 @@ subprojects {
 def copyBuildArtifacts = tasks.register('copyBuildArtifacts', Copy) {
     group = 'build'
     description = 'Copies and renames the publishable jars into a versioned root build directory.'
-    dependsOn ':neoforge:build', ':forge:build', ':fabric:build'
+    dependsOn ':neoforge:build', ':fabric:build'
+    if (forgeEnabled) {
+        dependsOn ':forge:build'
+    }
     into layout.buildDirectory.dir("v${mod_version}")
 
     from(project(':neoforge').layout.buildDirectory.dir('libs')) {
         include "${mod_id}-${minecraft_version}-neoforge-${mod_version}.jar"
         rename { "${mod_id}-v${mod_version}-mc${minecraft_version}-neoforge.jar" }
     }
-    from(project(':forge').layout.buildDirectory.dir('libs')) {
-        include "${mod_id}-${minecraft_version}-forge-${mod_version}.jar"
-        rename { "${mod_id}-v${mod_version}-mc${minecraft_version}-forge.jar" }
+    if (forgeEnabled) {
+        from(project(':forge').layout.buildDirectory.dir('libs')) {
+            include "${mod_id}-${minecraft_version}-forge-${mod_version}.jar"
+            rename { "${mod_id}-v${mod_version}-mc${minecraft_version}-forge.jar" }
+        }
     }
     from(project(':fabric').layout.buildDirectory.dir('libs')) {
         include "${mod_id}-${minecraft_version}-fabric-${mod_version}.jar"

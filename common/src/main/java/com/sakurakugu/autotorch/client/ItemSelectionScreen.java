@@ -205,8 +205,10 @@ final class ItemSelectionScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
         graphics.centeredText(font, Component.translatable(blocksOnly
                 ? "screen.autotorch.item_picker_blocks_hint" : "screen.autotorch.item_picker_hint"),
@@ -255,10 +257,10 @@ final class ItemSelectionScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             // 沿用物品格的深灰底色与描边，展开时描边变亮。
             graphics.fill(getX(), getY(), getRight() - 1, getBottom() - 1,
-                    isHoveredOrFocused() ? 0xFF666666 : 0xFF303030);
+                    isHighlighted() ? 0xFF666666 : 0xFF303030);
             graphics.outline(getX(), getY(), getWidth() - 1, getHeight() - 1, open ? 0xFF70A0FF : 0xFF888888);
             ItemStack icon = groups.get(groupIndex).icon();
             graphics.fakeItem(icon, getX() + 3, getY() + 2);
@@ -422,10 +424,10 @@ final class ItemSelectionScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             boolean current = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(selectedId);
             graphics.fill(getX(), getY(), getRight() - 1, getBottom() - 1,
-                    isHoveredOrFocused() ? 0xFF666666 : 0xFF303030);
+                    isHighlighted() ? 0xFF666666 : 0xFF303030);
             graphics.outline(getX(), getY(), getWidth() - 1, getHeight() - 1, current ? 0xFF70A0FF : 0xFF888888);
             graphics.fakeItem(stack, getX() + 3, getY() + 3);
         }

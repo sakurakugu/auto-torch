@@ -3,6 +3,7 @@ package com.sakurakugu.autotorch.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.gui.components.events.AbstractContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -23,6 +24,12 @@ class DualRangeSliderTest {
             @Override
             public List<? extends GuiEventListener> children() {
                 return List.of(slider);
+            }
+
+            // 26.4 的默认 getChildAt 经 isMouseOver 依赖 Minecraft 实例，测试里容器只有一个子控件，直接返回它。
+            @Override
+            public Optional<GuiEventListener> getChildAt(double mouseX, double mouseY) {
+                return Optional.of(slider);
             }
         };
 

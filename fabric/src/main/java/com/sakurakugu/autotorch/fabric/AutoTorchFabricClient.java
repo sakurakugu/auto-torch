@@ -1,6 +1,5 @@
 package com.sakurakugu.autotorch.fabric;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.sakurakugu.autotorch.client.AutoTorchClient;
 import com.sakurakugu.autotorch.client.AutoTorchClientCommands;
 import com.sakurakugu.autotorch.client.ClientConfig;
@@ -29,11 +28,9 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.world.InteractionResult;
 
 public final class AutoTorchFabricClient implements ClientModInitializer {
-    private CommandDispatcher<ClientSuggestionProvider> suggestionCommands;
 
     @Override
     public void onInitializeClient() {
@@ -61,10 +58,8 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
         KeyMappingHelper.registerKeyMapping(AutoTorchClient.OPEN_SCREEN);
         KeyMappingHelper.registerKeyMapping(AutoTorchClient.TOGGLE_LIGHT_OVERLAY);
         KeyMappingHelper.registerKeyMapping(AutoTorchClient.TOGGLE_NEARBY_AUTO_TORCH);
-        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
-            client.tick(minecraft.gameRenderer.mainCamera().blockPosition());
-            updateCommandSuggestions(minecraft);
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft ->
+                client.tick(minecraft.gameRenderer.mainCamera().blockPosition()));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) ->
                 AutoTorchClientCommands.register(dispatcher));
 
@@ -93,18 +88,5 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
             LightOverlayRenderer.submit(context.levelState().cameraRenderState.pos,
                     context.poseStack(), context.submitNodeCollector());
         });
-    }
-
-    private void updateCommandSuggestions(Minecraft minecraft) {
-        if (minecraft.player == null) {
-            suggestionCommands = null;
-            return;
-        }
-        // 服务端命令树会与客户端命令树共用补全调度器，连接后合并一次以保留本地子命令补全。
-        CommandDispatcher<ClientSuggestionProvider> commands = minecraft.player.connection.getCommands();
-        if (commands != suggestionCommands) {
-            AutoTorchClientCommands.register(commands);
-            suggestionCommands = commands;
-        }
     }
 }

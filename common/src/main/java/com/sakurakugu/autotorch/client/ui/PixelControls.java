@@ -1,7 +1,7 @@
 package com.sakurakugu.autotorch.client.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 /** 开关轨道与滑块沿用原版滑动条的贴图，保证背景、边框和手柄风格一致。 */
@@ -22,7 +22,7 @@ final class PixelControls {
                        boolean hovered, boolean focused, boolean active) {
         int right = x + WIDTH, bottom = y + HEIGHT;
         // 轨道背景和 1 像素边框直接使用原版滑动条贴图，只在键盘聚焦时换成高亮版本，悬停时保持深色。
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 active && focused ? SLIDER_HIGHLIGHTED : SLIDER, x, y, WIDTH, HEIGHT);
         // 开启时只在边框内部填色，保留原版边框；关闭时展示原版深色背景。
         if (active && enabled) {
@@ -30,7 +30,7 @@ final class PixelControls {
         }
         // 滑块使用原版手柄贴图：开启靠右、关闭靠左，悬停或聚焦时高亮。
         int handleX = enabled ? right - HANDLE_WIDTH : x;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 active && (hovered || focused) ? HANDLE_HIGHLIGHTED : HANDLE,
                 handleX, y, HANDLE_WIDTH, HEIGHT);
     }

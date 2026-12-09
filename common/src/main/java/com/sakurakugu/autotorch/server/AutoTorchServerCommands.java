@@ -5,7 +5,6 @@ import java.util.function.Consumer;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -13,10 +12,13 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
 /** 仅注册在服务端的管理员配置命令。 */
@@ -30,19 +32,22 @@ public final class AutoTorchServerCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 Consumer<MinecraftServer> configChanged) {
         dispatcher.register(literal("autotorch")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                // 26.4 要求权限判断是原版可序列化的 PermissionProviderCheck，不能用自定义 lambda。
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                 .executes(context -> showHelp(context))
                 .then(literal("help").executes(AutoTorchServerCommands::showHelp))
                 .then(literal("serverconfig")
                         .then(literal("gui").executes(AutoTorchServerCommands::openGui))
                         .then(literal("get")
-                                .then(argument("key", StringArgumentType.word())
-                                        .suggests(AutoTorchServerCommands::suggestKeys)
+                                .then(argument("key", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly(
+                                                (server, context, builder) -> suggestKeys(builder)))
                                         .executes(AutoTorchServerCommands::get)))
                         .then(literal("set")
-                                .then(argument("key", StringArgumentType.word())
-                                        .suggests(AutoTorchServerCommands::suggestKeys)
-                                        .then(argument("value", StringArgumentType.word())
+                                .then(argument("key", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly(
+                                                (server, context, builder) -> suggestKeys(builder)))
+                                        .then(argument("value", StringArgument.word())
                                                 .executes(context -> set(context, configChanged)))))
                         .then(literal("defaults")
                                 .executes(context -> defaults(context, configChanged)))));
@@ -64,7 +69,7 @@ public final class AutoTorchServerCommands {
     }
 
     private static int get(CommandContext<CommandSourceStack> context) {
-        String key = StringArgumentType.getString(context, "key");
+        String key = StringArgument.getString(context, "key");
         var definition = ServerConfig.definition(key);
         if (definition == null) return error(context, "command.autotorch.server.unknown_key", key);
         context.getSource().sendSuccess(() -> Component.translatable(
@@ -74,8 +79,8 @@ public final class AutoTorchServerCommands {
 
     private static int set(CommandContext<CommandSourceStack> context,
                            Consumer<MinecraftServer> configChanged) {
-        String key = StringArgumentType.getString(context, "key");
-        String raw = StringArgumentType.getString(context, "value");
+        String key = StringArgument.getString(context, "key");
+        String raw = StringArgument.getString(context, "value");
         ConfigDefinitions.Value definition = ServerConfig.definition(key);
         // 解析、范围与间距交叉约束统一交给配置门面，保证命令与管理员界面行为一致。
         ServerConfig.SetResult result = ServerConfig.setFromText(key, raw);
@@ -125,10 +130,10 @@ public final class AutoTorchServerCommands {
         return 0;
     }
 
-    private static CompletableFuture<Suggestions> suggestKeys(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(
-                ServerConfig.definitions().stream().map(value -> value.key()), builder);
+    /** 26.4 起自定义补全必须是可序列化的类型，这里用 serverOnly 让客户端向服务端请求候选。 */
+    static CompletableFuture<Suggestions> suggestKeys(SuggestionsBuilder builder) {
+        ServerConfig.definitions().stream().map(value -> value.key()).forEach(builder::suggest);
+        return builder.buildFuture();
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> literal(String name) {

@@ -4,9 +4,9 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -68,8 +68,10 @@ public final class DualRangeSlider extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLIDER, getX(), getY(), getWidth(), getHeight());
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLIDER, getX(), getY(), getWidth(), getHeight());
         int lowX = position(lowerValue);
         int highX = position(upperValue);
         // 半透明蓝色标出选中区间，保留滑动条底层的按钮纹理。
@@ -81,7 +83,7 @@ public final class DualRangeSlider extends Button {
     }
 
     private void drawThumb(GuiGraphicsExtractor graphics, int x, boolean highlighted) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, highlighted ? HANDLE_HIGHLIGHTED : HANDLE,
+        graphics.blitSprite(GuiPipeline.TEXTURED, highlighted ? HANDLE_HIGHLIGHTED : HANDLE,
                 x - 4, getY(), 8, getHeight());
     }
 
@@ -91,10 +93,15 @@ public final class DualRangeSlider extends Button {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (!isValidClickButton(event.buttonInfo()) || !isMouseOver(event.x(), event.y())) return false;
+        // 26.4 的 isMouseOver 需要 Minecraft 客户端实例，这里用纯几何判断，保持单元测试可直接驱动拖动。
+        if (!isValidClickButton(event.buttonInfo()) || !isInside(event.x(), event.y())) return false;
         draggingThumb = Math.abs(event.x() - position(lowerValue)) <= Math.abs(event.x() - position(upperValue)) ? 1 : 2;
         update(event.x());
         return true;
+    }
+
+    private boolean isInside(double x, double y) {
+        return active && x >= getX() && x < getRight() && y >= getY() && y < getBottom();
     }
 
     @Override

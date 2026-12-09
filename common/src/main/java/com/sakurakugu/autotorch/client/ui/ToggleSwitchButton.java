@@ -27,7 +27,7 @@ public final class ToggleSwitchButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         refreshMessage();
         PixelControls.toggle(graphics, getX() + (getWidth() - 24) / 2, getY() + (getHeight() - 12) / 2,
                 enabled.getAsBoolean(), isHovered(), isFocused(), active);

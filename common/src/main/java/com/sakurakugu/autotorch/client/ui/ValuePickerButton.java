@@ -2,9 +2,9 @@ package com.sakurakugu.autotorch.client.ui;
 
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -24,10 +24,10 @@ public final class ValuePickerButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         String sprite = !active ? "widget/button_disabled"
-                : isHoveredOrFocused() ? "widget/button_highlighted" : "widget/button";
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite),
+                : isHighlighted() ? "widget/button_highlighted" : "widget/button";
+        graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace(sprite),
                 getX(), getY(), getWidth(), getHeight());
         String current = value.get();
         if (color && current.matches("(?i)[0-9a-f]{6}")) {

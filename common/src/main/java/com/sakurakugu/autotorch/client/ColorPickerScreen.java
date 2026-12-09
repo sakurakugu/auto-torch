@@ -186,8 +186,10 @@ final class ColorPickerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
         graphics.centeredText(font, Component.translatable("screen.autotorch.color_picker_hint"),
                 width / 2, 25, 0xFFB0B0B0);
@@ -214,7 +216,7 @@ final class ColorPickerScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             for (int column = 0; column < getWidth(); column++) {
                 float columnSaturation = getWidth() <= 1 ? 0 : column / (float) (getWidth() - 1);
                 int pure = hsvToRgb(hue, columnSaturation, 1f);
@@ -267,7 +269,7 @@ final class ColorPickerScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             for (int segment = 0; segment < 6; segment++) {
                 int top = getY() + segment * getHeight() / 6;
                 int bottom = getY() + (segment + 1) * getHeight() / 6;
@@ -322,7 +324,7 @@ final class ColorPickerScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             int channel = (rgb >> shift) & 255;
             int other = rgb & ~(255 << shift);
             int top = 0xFF000000 | other | (255 << shift);
