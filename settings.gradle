@@ -11,4 +11,8 @@ plugins {
 }
 
 rootProject.name = 'auto-torch'
-include 'common', 'neoforge', 'forge', 'fabric'
+include 'common', 'neoforge', 'fabric'
+// Forge 26.4 尚未发布，默认不纳入构建，避免解析不到依赖导致整个项目配置失败
+if (providers.gradleProperty('forge_enabled').getOrElse('false').toBoolean()) {
+    include 'forge'
+}

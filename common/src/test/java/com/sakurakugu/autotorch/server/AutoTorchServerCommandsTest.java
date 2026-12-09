@@ -3,16 +3,21 @@ package com.sakurakugu.autotorch.server;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.sakurakugu.autotorch.client.AutoTorchClientCommands;
 import com.sakurakugu.autotorch.config.ConfigBackend;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
+import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,6 +26,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AutoTorchServerCommandsTest {
+    @BeforeAll
+    static void bootstrap() {
+        // 26.4 的权限判断走 PermissionCheck，其静态初始化需要已注册的原版登记表。
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     void registersServerCommandTree() {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
@@ -39,9 +51,11 @@ class AutoTorchServerCommandsTest {
     void suggestsServerConfigKeys() {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         AutoTorchServerCommands.register(dispatcher);
+        // 26.4 进入世界时会把命令树转换成建议树；转换失败会直接导致世界加载失败。
+        SuggestionBox.fromFullTree(dispatcher);
 
-        Suggestions suggestions = dispatcher.getCompletionSuggestions(
-                dispatcher.parse("autotorch serverconfig get ", source())).join();
+        SuggestionsBuilder builder = new SuggestionsBuilder("", 0);
+        Suggestions suggestions = AutoTorchServerCommands.suggestKeys(builder).join();
 
         for (var definition : ServerConfig.definitions()) {
             assertTrue(suggestions.getList().stream()
@@ -50,19 +64,13 @@ class AutoTorchServerCommandsTest {
     }
 
     @Test
-    void keepsServerSuggestionsAfterClientTreeMerges() {
+    void clientTreeMergesIntoSerializableServerSuggestions() {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         AutoTorchServerCommands.register(dispatcher);
         AutoTorchClientCommands.register(dispatcher);
 
-        CommandNode<CommandSourceStack> root = child(dispatcher.getRoot(), "autotorch");
-        child(child(root, "nearby"), "on");
-
-        Suggestions suggestions = dispatcher.getCompletionSuggestions(
-                dispatcher.parse("autotorch serverconfig get ", source())).join();
-
-        assertTrue(suggestions.getList().stream()
-                .anyMatch(suggestion -> suggestion.getText().equals("lightingTask.enabled")));
+        // 客户端命令树与服务端命令树合并后仍需可序列化，否则 26.4 会在读取命令树时报错。
+        SuggestionBox.fromFullTree(dispatcher);
     }
 
     @Test

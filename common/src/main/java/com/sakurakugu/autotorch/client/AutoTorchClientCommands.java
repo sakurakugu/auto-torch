@@ -3,8 +3,6 @@ package com.sakurakugu.autotorch.client;
 import java.util.function.Consumer;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -22,6 +20,8 @@ import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.Coordinates;
 import net.minecraft.commands.arguments.coordinates.LocalCoordinates;
@@ -84,11 +84,11 @@ public final class AutoTorchClientCommands {
         return AutoTorchClientCommands.<S>literal("serverconfig")
                 .then(AutoTorchClientCommands.<S>literal("gui"))
                 .then(AutoTorchClientCommands.<S>literal("get")
-                        .then(RequiredArgumentBuilder.<S, String>argument("key", StringArgumentType.word())))
+                        .then(RequiredArgumentBuilder.<S, String>argument("key", StringArgument.word())))
                 .then(AutoTorchClientCommands.<S>literal("set")
-                        .then(RequiredArgumentBuilder.<S, String>argument("key", StringArgumentType.word())
+                        .then(RequiredArgumentBuilder.<S, String>argument("key", StringArgument.word())
                                 .then(RequiredArgumentBuilder.<S, String>argument(
-                                        "value", StringArgumentType.word()))))
+                                        "value", StringArgument.word()))))
                 .then(AutoTorchClientCommands.<S>literal("defaults"));
     }
 
@@ -144,9 +144,9 @@ public final class AutoTorchClientCommands {
             String leaf = path[path.length - 1];
             LiteralArgumentBuilder<S> command = AutoTorchClientCommands.<S>literal(leaf);
             if (writable) {
-                command.then(RequiredArgumentBuilder.<S, String>argument("value", StringArgumentType.greedyString())
+                command.then(RequiredArgumentBuilder.<S, String>argument("value", StringArgument.greedyString())
                         .executes(context -> setConfigValue(definition,
-                                StringArgumentType.getString(context, "value"))));
+                                StringArgument.getString(context, "value"))));
             } else {
                 command.executes(context -> showConfigValue(definition));
             }
@@ -188,9 +188,9 @@ public final class AutoTorchClientCommands {
                         "command.autotorch.nearby", false))
                 .then(AutoTorchClientCommands.<S>literal("threshold")
                         .then(com.mojang.brigadier.builder.RequiredArgumentBuilder
-                                .<S, Integer>argument("value", IntegerArgumentType.integer(1, 16))
+                                .<S, Integer>argument("value", IntegerArgument.integer(1, 16))
                                 .executes(context -> {
-                                    int value = IntegerArgumentType.getInteger(context, "value");
+                                    int value = IntegerArgument.getInteger(context, "value");
                                     ClientConfig.setNearbyAutoTorchThreshold(value);
                                     return feedback("command.autotorch.nearby_threshold", value);
                                 })))
@@ -209,24 +209,24 @@ public final class AutoTorchClientCommands {
                         "command.autotorch.overlay", false))
                 .then(AutoTorchClientCommands.<S>literal("range")
                         .then(com.mojang.brigadier.builder.RequiredArgumentBuilder
-                                .<S, Integer>argument("value", IntegerArgumentType.integer(1, 64))
+                                .<S, Integer>argument("value", IntegerArgument.integer(1, 64))
                                 .executes(context -> {
-                                    int value = IntegerArgumentType.getInteger(context, "value");
+                                    int value = IntegerArgument.getInteger(context, "value");
                                     LightOverlayState.setHorizontalRange(value);
                                     return feedback("command.autotorch.overlay_range", value);
                                 })))
                 .then(AutoTorchClientCommands.<S>literal("down_range")
                         .then(RequiredArgumentBuilder
-                                .<S, Integer>argument("value", IntegerArgumentType.integer(
+                                .<S, Integer>argument("value", IntegerArgument.integer(
                                         0, ConfigDefinitions.LIGHT_OVERLAY_DOWN_RANGE.maxValue()))
                                 .executes(context -> setOverlayVerticalRange(true,
-                                        IntegerArgumentType.getInteger(context, "value")))))
+                                        IntegerArgument.getInteger(context, "value")))))
                 .then(AutoTorchClientCommands.<S>literal("up_range")
                         .then(RequiredArgumentBuilder
-                                .<S, Integer>argument("value", IntegerArgumentType.integer(
+                                .<S, Integer>argument("value", IntegerArgument.integer(
                                         0, ConfigDefinitions.LIGHT_OVERLAY_UP_RANGE.maxValue()))
                                 .executes(context -> setOverlayVerticalRange(false,
-                                        IntegerArgumentType.getInteger(context, "value")))))
+                                        IntegerArgument.getInteger(context, "value")))))
                 .then(AutoTorchClientCommands.<S>literal("render_through")
                         .then(booleanLiteral("on", ClientConfig::setLightOverlayRenderThrough,
                                 "command.autotorch.overlay_render_through", true))
@@ -275,7 +275,7 @@ public final class AutoTorchClientCommands {
                 .then(AutoTorchClientCommands.<S>literal("sphere")
                         .then(AutoTorchClientCommands.<S>positionArgument("center")
                                 .then(RequiredArgumentBuilder.<S, Integer>argument("radius",
-                                        IntegerArgumentType.integer(0, AreaZone.MAX_SPHERE_RADIUS))
+                                        IntegerArgument.integer(0, AreaZone.MAX_SPHERE_RADIUS))
                                         .executes(context -> setSphere(context)))))
                 .then(toolCommand("tool"))
                 .then(AutoTorchClientCommands.<S>literal("list").executes(context -> listZones()));
@@ -302,8 +302,8 @@ public final class AutoTorchClientCommands {
         return AutoTorchClientCommands.<S>literal("zone")
                 .then(AutoTorchClientCommands.<S>literal("list")
                         .executes(context -> listZones())
-                        .then(RequiredArgumentBuilder.<S, Integer>argument("number", IntegerArgumentType.integer(0))
-                                .executes(context -> listZone(IntegerArgumentType.getInteger(context, "number")))))
+                        .then(RequiredArgumentBuilder.<S, Integer>argument("number", IntegerArgument.integer(0))
+                                .executes(context -> listZone(IntegerArgument.getInteger(context, "number")))))
                 .then(AutoTorchClientCommands.<S>literal("clear").executes(context -> clearZones()))
                 .then(AutoTorchClientCommands.<S>literal("lighting")
                         .then(AutoTorchClientCommands.<S>literal("set").executes(context -> setLightingZone()))
@@ -320,8 +320,8 @@ public final class AutoTorchClientCommands {
     private static <S> LiteralArgumentBuilder<S> indexedZoneCommand(String name,
                                                                      java.util.function.IntUnaryOperator action) {
         return AutoTorchClientCommands.<S>literal(name)
-                .then(RequiredArgumentBuilder.<S, Integer>argument("number", IntegerArgumentType.integer(1))
-                        .executes(context -> action.applyAsInt(IntegerArgumentType.getInteger(context, "number"))));
+                .then(RequiredArgumentBuilder.<S, Integer>argument("number", IntegerArgument.integer(1))
+                        .executes(context -> action.applyAsInt(IntegerArgument.getInteger(context, "number"))));
     }
 
     private static <S> LiteralArgumentBuilder<S> task() {
@@ -418,7 +418,8 @@ public final class AutoTorchClientCommands {
             return BlockPos.containing(
                     world.x().get(origin.x), world.y().get(origin.y), world.z().get(origin.z));
         }
-        if (coordinates instanceof LocalCoordinates local && minecraft.player != null) {
+        // 26.4 起局部坐标的上下左右分量只在 XYZ 记录中提供。
+        if (coordinates instanceof LocalCoordinates.XYZ local && minecraft.player != null) {
             var rotation = minecraft.player.getRotationVector();
             Quaterniond localToWorld = new Quaterniond()
                     .rotationY(-Math.toRadians(rotation.y))
@@ -466,7 +467,7 @@ public final class AutoTorchClientCommands {
 
     private static <S> int setSphere(CommandContext<S> context) {
         BlockPos center = position(context, "center");
-        int radius = IntegerArgumentType.getInteger(context, "radius");
+        int radius = IntegerArgument.getInteger(context, "radius");
         SelectionState.setShape(AreaShape.SPHERE);
         SelectionState.setFirst(center);
         SelectionState.setSecond(center.offset(radius, 0, 0));

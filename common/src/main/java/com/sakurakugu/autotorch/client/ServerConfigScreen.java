@@ -309,8 +309,10 @@ public final class ServerConfigScreen extends Screen {
     private int contentWidth() { return Math.min(460, width - 20); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         graphics.centeredText(font, title, width / 2, 14, 0xFFFFFFFF);
         if (!status.getString().isEmpty()) {
             graphics.centeredText(font, status, width / 2, height - 46, 0xFFB0B0B0);

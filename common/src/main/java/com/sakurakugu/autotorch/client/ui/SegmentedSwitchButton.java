@@ -6,9 +6,9 @@ import java.util.function.IntSupplier;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -47,9 +47,11 @@ public final class SegmentedSwitchButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // 滑动条背景向外扩展铺满整个控件，外框只保留滑动条自身的一层细边框，不再和按钮外框叠加。
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLIDER,
+        graphics.blitSprite(GuiPipeline.TEXTURED, SLIDER,
                 getX(), getY(), getWidth(), getHeight());
 
         int selected = selectedIndex.getAsInt();
@@ -65,7 +67,7 @@ public final class SegmentedSwitchButton extends Button {
 
         // 选中档整块重绘原版按钮贴图，始终保持完整按钮样式。
         Segment selectedSegment = segment(selected);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 active ? BUTTON : BUTTON_DISABLED,
                 selectedSegment.left(), getY(), selectedSegment.width(), getHeight());
 

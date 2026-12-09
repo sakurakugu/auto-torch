@@ -1,9 +1,9 @@
 package com.sakurakugu.autotorch.client.ui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -21,10 +21,10 @@ public final class IconButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         // 背景、悬停与禁用状态沿用原版按钮，只替换中间的图标。
-        Identifier sprite = !active ? BUTTON_DISABLED : isHoveredOrFocused() ? BUTTON_HIGHLIGHTED : BUTTON;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, getX(), getY(), getWidth(), getHeight());
+        Identifier sprite = !active ? BUTTON_DISABLED : isHighlighted() ? BUTTON_HIGHLIGHTED : BUTTON;
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, getX(), getY(), getWidth(), getHeight());
         glyph.drawCentered(graphics, getX(), getY(), getWidth(), getHeight(), active ? 0xFFFFFFFF : 0xFF777777);
     }
 }

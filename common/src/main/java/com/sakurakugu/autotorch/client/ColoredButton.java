@@ -2,8 +2,8 @@ package com.sakurakugu.autotorch.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -22,10 +22,10 @@ final class ColoredButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        boolean highlighted = isHoveredOrFocused();
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        boolean highlighted = isHighlighted();
         Identifier sprite = !active ? BUTTON_DISABLED : highlighted ? BUTTON_HIGHLIGHTED : BUTTON;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite,
                 getX(), getY(), getWidth(), getHeight());
         int color = !active ? 0xCC555555 : highlighted ? hoveredColor : backgroundColor;
         graphics.fill(getX() + 2, getY() + 2, getRight() - 2, getBottom() - 2, color);

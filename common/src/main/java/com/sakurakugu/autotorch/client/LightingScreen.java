@@ -14,6 +14,7 @@ import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.SetSelectionToolPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -22,7 +23,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -428,9 +428,9 @@ public final class LightingScreen extends Screen {
             dimensions[0].setValue(Integer.toString(sphere
                     ? new AreaZone(AreaShape.SPHERE, firstPos, secondPos).radius()
                     : Math.abs(secondPos.getX() - firstPos.getX()) + 1));
-            dimensions[1].visible = !sphere;
-            dimensions[2].visible = !sphere;
-            sphereDisplayButton.visible = sphere;
+            dimensions[1].setVisible(!sphere);
+            dimensions[2].setVisible(!sphere);
+            sphereDisplayButton.setVisible(sphere);
             if (!sphere) {
                 dimensions[1].setValue(Integer.toString(Math.abs(secondPos.getZ() - firstPos.getZ()) + 1));
                 dimensions[2].setValue(Integer.toString(Math.abs(secondPos.getY() - firstPos.getY()) + 1));
@@ -996,9 +996,11 @@ public final class LightingScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.enableScissor(0, VIEWPORT_MARGIN, width, height - VIEWPORT_MARGIN);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         int left = panelLeft();
         int offset = scrollOffset;
         graphics.centeredText(font, title, width / 2, 6 - offset, 0xFFFFFFFF);
@@ -1078,9 +1080,9 @@ public final class LightingScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            Identifier sprite = !active ? BUTTON_DISABLED : isHoveredOrFocused() ? BUTTON_HIGHLIGHTED : BUTTON;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, getX(), getY(), getWidth(), getHeight());
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            Identifier sprite = !active ? BUTTON_DISABLED : isHighlighted() ? BUTTON_HIGHLIGHTED : BUTTON;
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, getX(), getY(), getWidth(), getHeight());
             if (!toolStack.isEmpty()) {
                 graphics.fakeItem(toolStack, getX() + 4, getY() + 2);
             }
@@ -1103,13 +1105,15 @@ public final class LightingScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
             boolean rowHovered = mouseX >= hoverLeft && mouseX < hoverRight
                     && mouseY >= getY() && mouseY < getBottom();
-            if (isHoveredOrFocused() || rowHovered) {
+            if (isHighlighted() || rowHovered) {
                 graphics.text(Minecraft.getInstance().font, getMessage(), getRight() -
                         Minecraft.getInstance().font.width(getMessage()), getY() + 4,
-                        isHoveredOrFocused() ? 0xFFFFFF00 : 0xFFFFFFFF);
+                        isHighlighted() ? 0xFFFFFF00 : 0xFFFFFFFF);
             }
         }
     }
