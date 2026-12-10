@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -168,6 +169,8 @@ final class AutoTorchForgeClient {
                     .createCommandEncoder()
                     .createRenderPass(
                             () -> "Auto Torch overlays",
+                            // 26.4 起创建渲染通道需要显式给出颜色与深度的布局。
+                            RenderPassLayouts.COLOR_DEPTH,
                             target.getColorTextureView(), Optional.empty(),
                             target.getDepthTextureView(), OptionalDouble.empty())) {
                 RenderSystem.bindDefaultUniforms(renderPass);
