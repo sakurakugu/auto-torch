@@ -130,7 +130,8 @@ public final class ClientConfig {
                 if (((StringValue) definition) == SELECTION_TOOL_ITEM
                         || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM
                         || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM
-                        || ((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
+                        || ((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                        || ((StringValue) definition) == TASK_DEFAULT_UNDERWATER_ITEM) {
                     Item item = resolveItem(rawValue);
                     if (item == null || item == Items.AIR
                             || (((StringValue) definition) != SELECTION_TOOL_ITEM && !(item instanceof ItemBlock))) {
@@ -140,6 +141,13 @@ public final class ClientConfig {
                 if (((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM
                         && !SlimeSpawnRules.supportsPrevention(resolveItem(rawValue))) {
                     throw new IllegalArgumentException();
+                }
+                if (definition == TASK_DEFAULT_UNDERWATER_ITEM
+                        && !com.sakurakugu.autotorch.UnderwaterLightingRules.supports(resolveItem(rawValue))) {
+                    throw new IllegalArgumentException();
+                }
+                if (definition == TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES) {
+                    rawValue = String.join(",", com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(rawValue));
                 }
                 backend.setString(((StringValue) definition).key(), rawValue);
             }
@@ -178,6 +186,11 @@ public final class ClientConfig {
     public static void setShowsSlimeChunkBoundaries(boolean value) { setBool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES, value); }
     public static boolean preventsSlimes() { return bool(TASK_DEFAULT_PREVENT_SLIMES); }
     public static String slimePreventionItemId() { return string(TASK_DEFAULT_SLIME_PREVENTION_ITEM); }
+    public static boolean lightsUnderwater() { return bool(TASK_DEFAULT_LIGHT_UNDERWATER); }
+    public static String underwaterItemId() { return string(TASK_DEFAULT_UNDERWATER_ITEM); }
+    public static java.util.List<String> underwaterExcludedBiomes() {
+        return com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(string(TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES));
+    }
     public static boolean detectsDrowned() { return bool(LIGHT_OVERLAY_DETECT_DROWNED); }
     public static void setDetectsDrowned(boolean value) { setBool(LIGHT_OVERLAY_DETECT_DROWNED, value); }
     public static boolean isSelectionOverlayEnabled() { return bool(SELECTION_OVERLAY_ENABLED); }
