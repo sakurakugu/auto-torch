@@ -3,6 +3,7 @@ package com.sakurakugu.autotorch.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.sakurakugu.autotorch.DrownedSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import com.sakurakugu.autotorch.SlimeSpawnRules;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -15,10 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.Level;
@@ -497,7 +495,7 @@ public final class LightOverlayState {
             BlockState floor, BlockState feetState, BlockState headState
     ) {
         if (drownedDetectionEnabled
-                && isDrownedRisk(level, feet, head, floor, feetState, headState)) {
+                && DrownedSpawnRules.isRiskPosition(level, feet, head, floor, feetState, headState)) {
             return marker(level, feet, RiskType.DROWNED);
         }
         if (!feetState.getFluidState().isEmpty() || !headState.getFluidState().isEmpty()) {
@@ -542,35 +540,6 @@ public final class LightOverlayState {
     private static boolean isSlimeChunk(BlockPos pos) {
         Long seed = worldSeed;
         return seed != null && com.sakurakugu.autotorch.SlimeSpawnRules.isSlimeChunk(pos, seed);
-    }
-
-    private static boolean isDrownedRisk(
-            ClientLevel level, BlockPos feet, BlockPos head,
-            BlockState floorState, BlockState feetState, BlockState headState
-    ) {
-        // 每个连续且可生成怪物的水柱中，仅保留最高的完全有效位置。
-        return isDrownedSpawnPosition(level, feet, floorState, feetState)
-                && !isDrownedSpawnPosition(level, head, feetState, headState);
-    }
-
-    private static boolean isDrownedSpawnPosition(
-            ClientLevel level, BlockPos pos, BlockState belowState, BlockState state
-    ) {
-        // 绝大多数位置都不是水，先用方块状态快速排除，避免无意义地查询光照引擎。
-        if (!state.getFluidState().is(FluidTags.WATER)
-                || !belowState.getFluidState().is(FluidTags.WATER)
-                || level.getBrightness(LightLayer.BLOCK, pos) != 0
-                || !SpawnPlacementTypes.IN_WATER.isSpawnPositionOk(level, pos, EntityTypes.DROWNED)) {
-            return false;
-        }
-
-        boolean drownedInSpawnList = level.environmentAttributes()
-                .getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos)
-                .getMobsInCategory(MobCategory.MONSTER).unwrap().stream()
-                .anyMatch(entry -> entry.value().type() == EntityTypes.DROWNED);
-        return drownedInSpawnList
-                && (level.getBiome(pos).is(BiomeTags.MORE_FREQUENT_DROWNED_SPAWNS)
-                || pos.getY() < level.getSeaLevel() - 5);
     }
 
     private static Marker marker(ClientLevel level, BlockPos pos, RiskType riskType) {
