@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.sakurakugu.autotorch.SlimeSpawnRules;
+import com.sakurakugu.autotorch.DrownedSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EnumCreatureType;
@@ -478,7 +479,7 @@ public final class LightOverlayState {
 
     private static Marker markerAt(World level, BlockPos floorPos, BlockPos feet, BlockPos head) {
         if (drownedDetectionEnabled
-                && isDrownedRisk(level, feet, head)) {
+                && DrownedSpawnRules.isRiskPosition(level, feet, head)) {
             return marker(level, feet, RiskType.DROWNED);
         }
         if (WorldAccess.block(level, feet).getMaterial().isLiquid() || WorldAccess.block(level, head).getMaterial().isLiquid()) {
@@ -525,10 +526,6 @@ public final class LightOverlayState {
         return seed != null && SlimeSpawnRules.isSlimeChunk(pos, seed);
     }
 
-
-    private static boolean isDrownedRisk(World level, BlockPos feet, BlockPos head) {
-        return false;
-    }
 
     private static Marker marker(World level, BlockPos pos, RiskType riskType) {
         return new Marker(
