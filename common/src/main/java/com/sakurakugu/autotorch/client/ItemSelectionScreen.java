@@ -47,15 +47,23 @@ final class ItemSelectionScreen extends Screen {
     private Button previous;
     private Button next;
     private IconButton backButton;
+    private final boolean lightFilter;
+    private boolean lightOnly;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
         this(parent, current, blocksOnly, item -> true, selected);
     }
 
-    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
-            Consumer<String> selected) {
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly,
+            java.util.function.Predicate<Item> allowed, Consumer<String> selected) {
+        this(parent, current, blocksOnly, allowed, selected, false);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly,
+            java.util.function.Predicate<Item> allowed, Consumer<String> selected, boolean lightFilter) {
         super(new net.minecraft.util.ChatComponentTranslation("screen.autotorch.item_picker_title"));
         this.allowed = allowed;
+        this.lightFilter = lightFilter;
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
@@ -101,6 +109,18 @@ final class ItemSelectionScreen extends Screen {
                 new net.minecraft.util.ChatComponentTranslation("screen.autotorch.back"), button -> onClose()));
         // 下拉控件最后加入，确保展开列表在所有物品与翻页控件之后绘制。
         categoryDropdown = addButton(new CategoryDropdown(dropdownX, 58, dropdownWidth, 21));
+        if (lightFilter) {
+            IconButton lightButton = new IconButton(width - 28, 8, 20, 20, PixelGlyph.LIGHT,
+                    new net.minecraft.util.ChatComponentTranslation("screen.autotorch.item_picker_light_only_off"), button -> {
+                lightOnly = !lightOnly;
+                LegacyTooltips.set(button, new net.minecraft.util.ChatComponentTranslation(lightOnly
+                        ? "screen.autotorch.item_picker_light_only_on" : "screen.autotorch.item_picker_light_only_off"));
+                page = 0;
+                filterItems();
+            });
+            lightButton.setGlyphColor(() -> lightOnly ? 0xFFFFFFFF : 0xFF9A9A9A);
+            addButton(lightButton);
+        }
         filterItems();
         setInitialFocus(search);
     }
@@ -168,7 +188,7 @@ final class ItemSelectionScreen extends Screen {
 
     private void filterItems() {
         String needle = query.trim().toLowerCase(Locale.ROOT);
-        filtered = groups.get(groupIndex).items().stream().filter(stack -> needle.isEmpty()
+        filtered = groups.get(groupIndex).items().stream().filter(stack -> !lightOnly || stack.getItem() instanceof ItemBlock && ((ItemBlock) stack.getItem()).field_150939_a.getLightValue() > 0).filter(stack -> needle.isEmpty()
                 || ItemIds.idOf(stack.getItem()).contains(needle)
                 || stack.getDisplayName().toLowerCase(Locale.ROOT).contains(needle)).collect(java.util.stream.Collectors.toList());
         refreshPage();

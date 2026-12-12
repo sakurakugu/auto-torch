@@ -111,6 +111,11 @@ public final class ClientStatusJson {
         }
         task.addProperty("preventSlimes", ClientConfig.preventsSlimes());
         task.addProperty("slimePreventionItem", ClientConfig.slimePreventionItemId());
+        task.addProperty("lightUnderwater", ClientConfig.lightsUnderwater());
+        task.addProperty("underwaterItem", ClientConfig.underwaterItemId());
+        JsonArray biomes = new JsonArray();
+        ClientConfig.underwaterExcludedBiomes().forEach(biome -> biomes.add(new com.google.gson.JsonPrimitive(biome)));
+        task.add("underwaterExcludedBiomes", biomes);
         task.addProperty("minSpacing", effectiveDefaultMinSpacing());
         task.addProperty("lightThreshold", ClientConfig.defaultTaskLightThreshold());
         task.addProperty("includeSkyLight", ClientConfig.isDefaultIncludeSkyLight());

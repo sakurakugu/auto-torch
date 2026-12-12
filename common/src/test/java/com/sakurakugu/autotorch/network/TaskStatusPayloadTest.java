@@ -14,7 +14,7 @@ class TaskStatusPayloadTest {
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
 
         try {
-            new TaskStatusPayload(true, 73, 128, "minecraft:torch", 12, "minecraft:rail").write(buffer);
+            new TaskStatusPayload(true, 73, 128, "minecraft:torch", 12, "minecraft:rail", 8, "minecraft:glowstone").write(buffer);
             TaskStatusPayload decoded = TaskStatusPayload.decode(buffer);
 
             assertTrue(decoded.running());
@@ -23,6 +23,8 @@ class TaskStatusPayloadTest {
             assertEquals("minecraft:torch", decoded.placementItem());
             assertEquals(12, decoded.slimePrevented());
             assertEquals("minecraft:rail", decoded.slimePreventionItem());
+            assertEquals(8, decoded.underwaterPlaced());
+            assertEquals("minecraft:glowstone", decoded.underwaterItem());
         } finally {
             buffer.release();
         }
@@ -35,7 +37,7 @@ class TaskStatusPayloadTest {
         try {
             new TaskStatusRequestPayload().write(buffer);
             TaskStatusRequestPayload.decode(buffer);
-            new TaskStatusPayload(false, 0, 0, "", 0, "").write(buffer);
+            new TaskStatusPayload(false, 0, 0, "", 0, "", 0, "").write(buffer);
             TaskStatusPayload decoded = TaskStatusPayload.decode(buffer);
 
             assertFalse(decoded.running());
@@ -44,6 +46,8 @@ class TaskStatusPayloadTest {
             assertEquals("", decoded.placementItem());
             assertEquals(0, decoded.slimePrevented());
             assertEquals("", decoded.slimePreventionItem());
+            assertEquals(0, decoded.underwaterPlaced());
+            assertEquals("", decoded.underwaterItem());
         } finally {
             buffer.release();
         }

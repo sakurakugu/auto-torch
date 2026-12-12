@@ -39,6 +39,7 @@ public final class ClientConfigScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     /** 子窗口返回和窗口缩放时保留尚未保存的输入。 */
     private final Map<ConfigDefinitions.Value, String> drafts = new HashMap<>();
+    private final Map<ConfigDefinitions.Value, Long> savedAt = new HashMap<>();
     private IChatComponent status = new net.minecraft.util.ChatComponentText("");
 
     public ClientConfigScreen(Screen parent, ConfigDefinitions.ClientCategory category) {
@@ -105,22 +106,27 @@ public final class ClientConfigScreen extends Screen {
             boolean itemPicker = definition == ConfigDefinitions.NEARBY_AUTO_TORCH_ITEM
                     || definition == ConfigDefinitions.SELECTION_TOOL_ITEM
                     || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM
-                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM;
+                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                    || definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_ITEM;
+            boolean biomePicker = definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES;
             boolean colorPicker = definition instanceof ConfigDefinitions.StringValue && definition.key().endsWith("Color");
-            EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker ? 144 : 168, 16,
+            EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker || biomePicker ? 144 : 168, 16,
                     LegacyText.string(new net.minecraft.util.ChatComponentText(rowLabel(definition))));
-            value.setMaxLength(128);
+            value.setMaxLength(biomePicker ? 65536 : 128);
             value.setValue(drafts.getOrDefault(definition, String.valueOf(ClientConfig.get(definition))));
             value.setResponder(text -> drafts.put(definition, text));
             if (tooltip != null) LegacyTooltips.set(value, tooltip);
             addButton(value);
-            if (itemPicker || colorPicker) {
+            if (itemPicker || colorPicker || biomePicker) {
                 addButton(new ValuePickerButton(valueX + 148, y, colorPicker, value::getValue, button -> {
                     Consumer<String> selected = text -> {
                         drafts.put(definition, text);
                         minecraft.displayGuiScreen(this);
                     };
-                    if (colorPicker) {
+                    if (biomePicker) {
+                        minecraft.displayGuiScreen(new BiomeSelectionScreen(this, value.getValue(),
+                                text -> drafts.put(definition, text)));
+                    } else if (colorPicker) {
                         minecraft.displayGuiScreen(new ColorPickerScreen(this, value.getValue(),
                                 String.valueOf(ClientConfig.get(definition)), selected));
                     } else {
@@ -128,23 +134,31 @@ public final class ClientConfigScreen extends Screen {
                                 definition != ConfigDefinitions.SELECTION_TOOL_ITEM,
                                 definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
                                         ? com.sakurakugu.autotorch.SlimeSpawnRules::supportsPrevention
-                                        : item -> true,
-                                selected));
+                                        : definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_ITEM
+                                                ? com.sakurakugu.autotorch.UnderwaterLightingRules::supports : item -> true,
+                                selected, definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM));
                     }
                 }));
             }
-            addButton(new IconButton(valueX + 172, y, 20, 20, PixelGlyph.SAVE,
+            IconButton saveButton = new IconButton(valueX + 172, y, 20, 20, PixelGlyph.SAVE,
                     new net.minecraft.util.ChatComponentTranslation("screen.autotorch.config_save"), button -> {
                 try {
                     ClientConfig.set(definition, value.getValue());
                     value.setValue(String.valueOf(ClientConfig.get(definition)));
                     status = new net.minecraft.util.ChatComponentTranslation("screen.autotorch.config_saved", definition.key());
                     value.setTextColor(0xFFE0E0E0);
+                    savedAt.put(definition, System.currentTimeMillis());
                 } catch (IllegalArgumentException exception) {
                     status = new net.minecraft.util.ChatComponentTranslation("screen.autotorch.config_invalid");
                     value.setTextColor(0xFFFF5555);
                 }
-            }));
+            });
+            saveButton.setGlyphColor(() -> {
+                Long savedTime = savedAt.get(definition);
+                if (savedTime != null && System.currentTimeMillis() - savedTime < 2000) return 0xFF55FF55;
+                return value.getValue().equals(String.valueOf(ClientConfig.get(definition))) ? 0xFFFFFFFF : 0xFFFF5555;
+            });
+            addButton(saveButton);
             addButton(resetButton(definition, valueX + 196, y, () -> {
                 value.setValue(String.valueOf(ClientConfig.get(definition)));
                 value.setTextColor(0xFFE0E0E0);
