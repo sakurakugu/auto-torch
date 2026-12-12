@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.sakurakugu.autotorch.SlimeSpawnRules;
+import com.sakurakugu.autotorch.DrownedSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLiving;
@@ -489,7 +490,7 @@ public final class LightOverlayState {
             IBlockState floor, IBlockState feetState, IBlockState headState
     ) {
         if (drownedDetectionEnabled
-                && isDrownedRisk(level, feet, head, floor, feetState, headState)) {
+                && DrownedSpawnRules.isRiskPosition(level, feet, head, floor, feetState, headState)) {
             return marker(level, feet, RiskType.DROWNED);
         }
         if (feetState.getBlock().getMaterial().isLiquid() || headState.getBlock().getMaterial().isLiquid()) {
@@ -535,22 +536,6 @@ public final class LightOverlayState {
     private static boolean isSlimeChunk(BlockPos pos) {
         Long seed = worldSeed;
         return seed != null && SlimeSpawnRules.isSlimeChunk(pos, seed.longValue());
-    }
-
-    private static boolean isDrownedRisk(
-            World level, BlockPos feet, BlockPos head,
-            IBlockState floorState, IBlockState feetState, IBlockState headState
-    ) {
-        // 每个连续且可生成怪物的水柱中，仅保留最高的完全有效位置。
-        return isDrownedSpawnPosition(level, feet, floorState, feetState)
-                && !isDrownedSpawnPosition(level, head, feetState, headState);
-    }
-
-    private static boolean isDrownedSpawnPosition(
-            World level, BlockPos pos, IBlockState belowState, IBlockState state
-    ) {
-        return false;
-
     }
 
     private static Marker marker(World level, BlockPos pos, RiskType riskType) {
