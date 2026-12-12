@@ -144,6 +144,7 @@ def patchLegacyCommonSources = tasks.register('patchLegacyCommonSources') {
                 'net.minecraft.world.item.Items' : 'net.minecraft.item.Items',
                 'net.minecraft.world.item.ItemStack' : 'net.minecraft.item.ItemStack',
                 'net.minecraft.world.item.Item' : 'net.minecraft.item.Item',
+                'net.minecraft.client.gui.GuiComponent' : 'net.minecraft.client.gui.AbstractGui',
                 'net.minecraft.client.gui.components.AbstractSliderButton' : 'net.minecraft.client.gui.widget.AbstractSlider',
                 'com.mojang.blaze3d.platform.InputConstants' : 'net.minecraft.client.util.InputMappings',
                 'com.mojang.blaze3d.vertex.VertexFormat' : 'net.minecraft.client.renderer.vertex.VertexFormat'
@@ -151,6 +152,15 @@ def patchLegacyCommonSources = tasks.register('patchLegacyCommonSources') {
         java.nio.file.Files.walk(root).filter { it.toString().endsWith('.java') }.forEach { path ->
             def text = java.nio.file.Files.readString(path)
             replacements.each { from, to -> text = text.replace(from, to) }
+            def simpleNames = [
+                    'MutableComponent': 'IFormattableTextComponent',
+                    'TextComponent': 'StringTextComponent',
+                    'TranslatableComponent': 'TranslationTextComponent',
+                    'Component': 'ITextComponent',
+                    'GuiComponent': 'AbstractGui'
+            ]
+            simpleNames.each { from, to -> text = text.replaceAll('\\b' + from + '\\b', to) }
+            text = text.replace('EntitySpawnPlacementRegistry.Type', 'EntitySpawnPlacementRegistry.PlacementType')
             java.nio.file.Files.writeString(path, text)
         }
     }

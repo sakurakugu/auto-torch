@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.sakurakugu.autotorch.AutoTorch;
+import com.sakurakugu.autotorch.UnderwaterLightingRules;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -24,11 +25,15 @@ public final class StartLightingPayload implements AutoTorchPayload {
     private final List<AreaZone> exclusions;
     private final boolean preventSlimes;
     private final String slimePreventionItem;
+    private final boolean lightUnderwater;
+    private final String underwaterItem;
+    private final List<String> underwaterExcludedBiomes;
 
     public StartLightingPayload(
             AreaZone selection, int maxTorches, int minSpacing, int lightThreshold,
             boolean consumeTorches, boolean undergroundOnly, String placementItem, int progressIntervalTicks,
-            List<AreaZone> exclusions, boolean preventSlimes, String slimePreventionItem
+            List<AreaZone> exclusions, boolean preventSlimes, String slimePreventionItem,
+            boolean lightUnderwater, String underwaterItem, List<String> underwaterExcludedBiomes
     ) {
         this.selection = selection;
         this.maxTorches = maxTorches;
@@ -42,6 +47,9 @@ public final class StartLightingPayload implements AutoTorchPayload {
         this.exclusions = Collections.unmodifiableList(new ArrayList<>(exclusions));
         this.preventSlimes = preventSlimes;
         this.slimePreventionItem = slimePreventionItem;
+        this.lightUnderwater = lightUnderwater;
+        this.underwaterItem = underwaterItem;
+        this.underwaterExcludedBiomes = Collections.unmodifiableList(new ArrayList<>(underwaterExcludedBiomes));
     }
 
     public AreaZone selection() { return selection; }
@@ -55,6 +63,9 @@ public final class StartLightingPayload implements AutoTorchPayload {
     public List<AreaZone> exclusions() { return exclusions; }
     public boolean preventSlimes() { return preventSlimes; }
     public String slimePreventionItem() { return slimePreventionItem; }
+    public boolean lightUnderwater() { return lightUnderwater; }
+    public String underwaterItem() { return underwaterItem; }
+    public List<String> underwaterExcludedBiomes() { return underwaterExcludedBiomes; }
 
     public static StartLightingPayload decode(FriendlyByteBuf buffer) {
         return new StartLightingPayload(
@@ -68,7 +79,10 @@ public final class StartLightingPayload implements AutoTorchPayload {
                 buffer.readVarInt(),
                 readExclusions(buffer),
                 buffer.readBoolean(),
-                buffer.readUtf(256)
+                buffer.readUtf(256),
+                buffer.readBoolean(),
+                buffer.readUtf(256),
+                readBiomes(buffer)
         );
     }
 
@@ -88,6 +102,20 @@ public final class StartLightingPayload implements AutoTorchPayload {
         }
         buffer.writeBoolean(preventSlimes);
         buffer.writeUtf(slimePreventionItem, 256);
+        buffer.writeBoolean(lightUnderwater);
+        buffer.writeUtf(underwaterItem, 256);
+        buffer.writeVarInt(underwaterExcludedBiomes.size());
+        for (String biome : underwaterExcludedBiomes) buffer.writeUtf(biome, 256);
+    }
+
+    private static List<String> readBiomes(FriendlyByteBuf buffer) {
+        int count = buffer.readVarInt();
+        if (count < 0 || count > UnderwaterLightingRules.MAX_EXCLUDED_BIOMES) {
+            throw new DecoderException("Invalid Auto Torch biome count: " + count);
+        }
+        List<String> biomes = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) biomes.add(buffer.readUtf(256));
+        return biomes;
     }
 
     private static void writeZone(FriendlyByteBuf buffer, AreaZone zone) {

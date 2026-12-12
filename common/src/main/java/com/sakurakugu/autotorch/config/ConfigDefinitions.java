@@ -115,6 +115,13 @@ public final class ConfigDefinitions {
             "史莱姆防生成\n照明前处理主世界 Y<40 的史莱姆生成位置；相交区块按整个 16×16 计算，保留选区高度和排除区，不受亮度或间距限制");
     public static final StringValue TASK_DEFAULT_SLIME_PREVENTION_ITEM = string("lightingTaskDefaults.slimePreventionItem", "minecraft:rail",
             "史莱姆防生成材料\n按方块放置状态的生成条件和碰撞自动筛选，支持符合条件的模组方块；与照明共用数量上限及物品消耗规则");
+    public static final BooleanValue TASK_DEFAULT_LIGHT_UNDERWATER = bool("lightingTaskDefaults.lightUnderwater", true,
+            "水下补光\n第4轮处理选区内的暗水域；共用亮度、天空光、排除区、数量上限及消耗规则");
+    public static final StringValue TASK_DEFAULT_UNDERWATER_ITEM = string("lightingTaskDefaults.underwaterItem", "minecraft:lantern",
+            "水下光源\n选择可含水的发光方块或完整发光方块，优先贴边放置；灯笼支持地面和悬挂");
+    public static final StringValue TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES = string("lightingTaskDefaults.underwaterExcludedBiomes",
+            com.sakurakugu.autotorch.UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES,
+            "水下排除群系\n逗号分隔的群系 ID，默认为全部原版海洋；空值表示不排除，可通过列表多选");
 
     public static final IntValue LIMIT_MAX_BOX_AXIS_LENGTH = integer("limits.maxBoxAxisLength", HARD_MAX_BOX_AXIS_LENGTH, 1, HARD_MAX_BOX_AXIS_LENGTH,
             "长方体选区最大边长\n服务端允许的最大边长，调大会显著增加单个任务的扫描量与选区数据量");
@@ -173,7 +180,8 @@ public final class ConfigDefinitions {
             TASK_DEFAULT_MIN_SPACING, TASK_DEFAULT_LIGHT_THRESHOLD, TASK_DEFAULT_INCLUDE_SKY_LIGHT,
             TASK_DEFAULT_CREATIVE_CONSUMES_TORCHES, TASK_DEFAULT_SURVIVAL_CONSUMES_TORCHES,
             TASK_PROGRESS_INTERVAL, TASK_DEFAULT_PLACEMENT_ITEM,
-            TASK_DEFAULT_PREVENT_SLIMES, TASK_DEFAULT_SLIME_PREVENTION_ITEM
+            TASK_DEFAULT_PREVENT_SLIMES, TASK_DEFAULT_SLIME_PREVENTION_ITEM,
+            TASK_DEFAULT_LIGHT_UNDERWATER, TASK_DEFAULT_UNDERWATER_ITEM, TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES
     );
 
     public static final List<Value> SERVER = List.of(
