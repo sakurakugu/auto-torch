@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.sakurakugu.autotorch.SlimeSpawnRules;
+import com.sakurakugu.autotorch.DrownedSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLiving;
@@ -495,7 +496,7 @@ public final class LightOverlayState {
             IBlockState floor, IBlockState feetState, IBlockState headState
     ) {
         if (drownedDetectionEnabled
-                && isDrownedRisk(level, feet, head, floor, feetState, headState)) {
+                && DrownedSpawnRules.isRiskPosition(level, feet, head, floor, feetState, headState)) {
             return marker(level, feet, RiskType.DROWNED);
         }
         if (feetState.getMaterial().isLiquid() || headState.getMaterial().isLiquid()) {
@@ -540,14 +541,6 @@ public final class LightOverlayState {
     private static boolean isSlimeChunk(BlockPos pos) {
         Long seed = worldSeed;
         return seed != null && SlimeSpawnRules.isSlimeChunk(pos, seed.longValue());
-    }
-
-    private static boolean isDrownedRisk(
-            World level, BlockPos feet, BlockPos head,
-            IBlockState floorState, IBlockState feetState, IBlockState headState
-    ) {
-        // 1.12.2 尚无溺尸实体，保留接口但不生成该类标记。
-        return false;
     }
 
     private static Marker marker(World level, BlockPos pos, RiskType riskType) {
