@@ -111,7 +111,19 @@ public final class LightingTaskManager {
             return;
         }
         net.minecraft.item.ItemBlock slimeItem = resolveBlockItem(payload.slimePreventionItem());
-        if (payload.preventSlimes() && (slimeItem == null || !SlimeSpawnRules.supportsPrevention(slimeItem))) {
+        net.minecraft.item.ItemBlock underwaterItem = resolveBlockItem(payload.underwaterItem());
+        if (payload.lightUnderwater() && (underwaterItem == null
+                || !com.sakurakugu.autotorch.UnderwaterLightingRules.supports(underwaterItem))) {
+            sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.invalid_underwater_material"));
+            return;
+        }
+        if (payload.underwaterExcludedBiomes().size() > com.sakurakugu.autotorch.UnderwaterLightingRules.MAX_EXCLUDED_BIOMES
+                || payload.underwaterExcludedBiomes().stream().anyMatch(id -> !com.sakurakugu.autotorch.UnderwaterLightingRules.validBiomeId(id))) {
+            sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.invalid_settings"));
+            return;
+        }
+        if (payload.preventSlimes()
+                && (slimeItem == null || !SlimeSpawnRules.supportsPrevention(slimeItem))) {
             sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.invalid_slime_material"));
             return;
         }
@@ -133,13 +145,14 @@ public final class LightingTaskManager {
                 player.getServerForPlayer(), selection, scanMin, scanMax, maxTorches, minSpacing, secondPassMinimumSpacing,
                 lightThreshold,
                 consumeTorches, payload.undergroundOnly(), placementItem, payload.progressIntervalTicks(),
-                payload.exclusions(), player.getUniqueID(), payload.preventSlimes(), slimeItem
+                payload.exclusions(), player.getUniqueID(), payload.preventSlimes(), slimeItem,
+                payload.lightUnderwater(), underwaterItem, payload.underwaterExcludedBiomes()
         );
         // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。替换发生在新任务通过全部校验之后，
         // 因此这里只需在 put 返回值非空时提示旧任务的放置数量，避免旧任务数据静默丢失。
         LightingTask replaced = TASKS.put(player.getUniqueID(), task);
         if (replaced != null) {
-            replaced.reportSlimePrevention(player);
+            replaced.reportAdditionalPasses(player);
             sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.task_replaced",
                     replaced.placedCount(), replaced.placementName()));
         }
@@ -194,7 +207,7 @@ public final class LightingTaskManager {
         // 先取出任务再移除：取消消息里要带上本次已经放置的数量，避免进度条被清空后数量也一起丢失。
         LightingTask task = TASKS.remove(player.getUniqueID());
         if (task != null) {
-            task.reportSlimePrevention(player);
+            task.reportAdditionalPasses(player);
             sendSystemMessage(player, new ChatComponentText(""), true);
             sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.cancelled",
                     task.placedCount(), task.placementName()));
@@ -206,9 +219,9 @@ public final class LightingTaskManager {
     public static TaskStatusPayload status(EntityPlayerMP player) {
         LightingTask task = TASKS.get(player.getUniqueID());
         return task == null
-                ? new TaskStatusPayload(false, 0, 0, "", 0, "")
+                ? new TaskStatusPayload(false, 0, 0, "", 0, "", 0, "")
                 : new TaskStatusPayload(true, task.progressPercent(), task.placedCount(), task.placementItemId(),
-                        task.slimePreventionCount(), task.slimePreventionItemId());
+                        task.slimePreventionCount(), task.slimePreventionItemId(), task.underwaterCount(), task.underwaterItemId());
     }
 
     public static void onServerTick(MinecraftServer server) {
@@ -221,7 +234,7 @@ public final class LightingTaskManager {
                         continue;
                     }
                     LightingTask task = entry.getValue();
-                    task.reportSlimePrevention(player);
+                    task.reportAdditionalPasses(player);
                     sendSystemMessage(player, new ChatComponentText(""), true);
                     sendSystemMessage(player, new ChatComponentTranslation(
                             "message.autotorch.server_disabled_task_stopped",

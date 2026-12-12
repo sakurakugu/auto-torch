@@ -13,15 +13,19 @@ public final class TaskStatusPayload implements AutoTorchPayload {
     private final String placementItem;
     private final int slimePrevented;
     private final String slimePreventionItem;
+    private final int underwaterPlaced;
+    private final String underwaterItem;
 
     public TaskStatusPayload(boolean running, int percent, int placed, String placementItem,
-            int slimePrevented, String slimePreventionItem) {
+            int slimePrevented, String slimePreventionItem, int underwaterPlaced, String underwaterItem) {
         this.running = running;
         this.percent = percent;
         this.placed = placed;
         this.placementItem = placementItem;
         this.slimePrevented = slimePrevented;
         this.slimePreventionItem = slimePreventionItem;
+        this.underwaterPlaced = underwaterPlaced;
+        this.underwaterItem = underwaterItem;
     }
 
     public boolean running() { return running; }
@@ -30,9 +34,12 @@ public final class TaskStatusPayload implements AutoTorchPayload {
     public String placementItem() { return placementItem; }
     public int slimePrevented() { return slimePrevented; }
     public String slimePreventionItem() { return slimePreventionItem; }
+    public int underwaterPlaced() { return underwaterPlaced; }
+    public String underwaterItem() { return underwaterItem; }
 
     public static TaskStatusPayload decode(PacketBuffer buffer) {
         return new TaskStatusPayload(buffer.readBoolean(), buffer.readVarIntFromBuffer(),
+                buffer.readVarIntFromBuffer(), buffer.readStringFromBuffer(256),
                 buffer.readVarIntFromBuffer(), buffer.readStringFromBuffer(256),
                 buffer.readVarIntFromBuffer(), buffer.readStringFromBuffer(256));
     }
@@ -46,6 +53,8 @@ public final class TaskStatusPayload implements AutoTorchPayload {
         buffer.writeString(placementItem);
         buffer.writeVarIntToBuffer(slimePrevented);
         buffer.writeString(slimePreventionItem);
+        buffer.writeVarIntToBuffer(underwaterPlaced);
+        buffer.writeString(underwaterItem);
     }
 
     @Override
