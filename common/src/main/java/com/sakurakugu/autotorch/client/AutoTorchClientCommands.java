@@ -648,7 +648,8 @@ public final class AutoTorchClientCommands {
                 !ClientConfig.isDefaultIncludeSkyLight(),
                 ClientConfig.stringValue(ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM),
                 ClientConfig.intValue(ConfigDefinitions.TASK_PROGRESS_INTERVAL), SelectionState.exclusions(),
-                ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId()));
+                ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId(),
+                ClientConfig.lightsUnderwater(), ClientConfig.underwaterItemId(), ClientConfig.underwaterExcludedBiomes()));
         return feedback("command.autotorch.task_submitted");
     }
 
