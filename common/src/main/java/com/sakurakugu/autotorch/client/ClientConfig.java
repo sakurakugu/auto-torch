@@ -125,7 +125,7 @@ public final class ClientConfig {
                 backend.setDouble(value.key(), parsed);
             } else if (definition instanceof StringValue value) {
                 if (!value.accepts(rawValue)) throw new IllegalArgumentException();
-                if (value == SELECTION_TOOL_ITEM || value == NEARBY_AUTO_TORCH_ITEM || value == TASK_DEFAULT_PLACEMENT_ITEM || value == TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
+                if (value == SELECTION_TOOL_ITEM || value == NEARBY_AUTO_TORCH_ITEM || value == TASK_DEFAULT_PLACEMENT_ITEM || value == TASK_DEFAULT_SLIME_PREVENTION_ITEM || value == TASK_DEFAULT_UNDERWATER_ITEM) {
                     Item item = resolveItem(rawValue);
                     if (item == null || item == Items.AIR || (value != SELECTION_TOOL_ITEM && !(item instanceof BlockItem))) {
                         throw new IllegalArgumentException();
@@ -133,6 +133,12 @@ public final class ClientConfig {
                 }
                 if (value == TASK_DEFAULT_SLIME_PREVENTION_ITEM && !SlimeSpawnRules.supportsPrevention(resolveItem(rawValue))) {
                     throw new IllegalArgumentException();
+                }
+                if (value == TASK_DEFAULT_UNDERWATER_ITEM && !com.sakurakugu.autotorch.UnderwaterLightingRules.supports(resolveItem(rawValue))) {
+                    throw new IllegalArgumentException();
+                }
+                if (value == TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES) {
+                    rawValue = String.join(",", com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(rawValue));
                 }
                 backend.setString(value.key(), rawValue);
             }
@@ -147,6 +153,11 @@ public final class ClientConfig {
 
     public static boolean preventsSlimes() { return bool(TASK_DEFAULT_PREVENT_SLIMES); }
     public static String slimePreventionItemId() { return string(TASK_DEFAULT_SLIME_PREVENTION_ITEM); }
+    public static boolean lightsUnderwater() { return bool(TASK_DEFAULT_LIGHT_UNDERWATER); }
+    public static String underwaterItemId() { return string(TASK_DEFAULT_UNDERWATER_ITEM); }
+    public static List<String> underwaterExcludedBiomes() {
+        return com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(string(TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES));
+    }
 
     public static boolean isNearbyAutoTorchEnabled() { return bool(NEARBY_AUTO_TORCH_ENABLED); }
     public static void setNearbyAutoTorchEnabled(boolean value) { setBool(NEARBY_AUTO_TORCH_ENABLED, value); }
