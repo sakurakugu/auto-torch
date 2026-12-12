@@ -13,15 +13,19 @@ public final class TaskStatusPayload implements AutoTorchPayload {
     private final String placementItem;
     private final int slimePrevented;
     private final String slimePreventionItem;
+    private final int underwaterPlaced;
+    private final String underwaterItem;
 
     public TaskStatusPayload(boolean running, int percent, int placed, String placementItem,
-            int slimePrevented, String slimePreventionItem) {
+            int slimePrevented, String slimePreventionItem, int underwaterPlaced, String underwaterItem) {
         this.running = running;
         this.percent = percent;
         this.placed = placed;
         this.placementItem = placementItem;
         this.slimePrevented = slimePrevented;
         this.slimePreventionItem = slimePreventionItem;
+        this.underwaterPlaced = underwaterPlaced;
+        this.underwaterItem = underwaterItem;
     }
 
     public boolean running() { return running; }
@@ -30,10 +34,12 @@ public final class TaskStatusPayload implements AutoTorchPayload {
     public String placementItem() { return placementItem; }
     public int slimePrevented() { return slimePrevented; }
     public String slimePreventionItem() { return slimePreventionItem; }
+    public int underwaterPlaced() { return underwaterPlaced; }
+    public String underwaterItem() { return underwaterItem; }
 
     public static TaskStatusPayload decode(PacketBuffer buffer) {
         return new TaskStatusPayload(buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readString(256), buffer.readVarInt(), buffer.readString(256));
+                buffer.readString(256), buffer.readVarInt(), buffer.readString(256), buffer.readVarInt(), buffer.readString(256));
     }
 
     @Override
@@ -41,9 +47,11 @@ public final class TaskStatusPayload implements AutoTorchPayload {
         buffer.writeBoolean(running);
         buffer.writeVarInt(percent);
         buffer.writeVarInt(placed);
-        buffer.writeString(placementItem, 256);
+        buffer.writeString(placementItem);
         buffer.writeVarInt(slimePrevented);
-        buffer.writeString(slimePreventionItem, 256);
+        buffer.writeString(slimePreventionItem);
+        buffer.writeVarInt(underwaterPlaced);
+        buffer.writeString(underwaterItem);
     }
 
     @Override

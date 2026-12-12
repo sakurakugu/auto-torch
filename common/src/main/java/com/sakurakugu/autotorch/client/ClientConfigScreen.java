@@ -30,6 +30,10 @@ public final class ClientConfigScreen extends Screen {
     private static final int VERTICAL_RANGE_MIN = -64;
     private static final int VERTICAL_RANGE_MAX = 64;
     private static final int VERTICAL_RANGE_SPAN = 64;
+    /** 保存后图标保持绿色的时长。 */
+    private static final long SAVED_FLASH_MILLIS = 2000;
+    private static final int GLYPH_SAVED = 0xFF55FF55;
+    private static final int GLYPH_DIRTY = 0xFFFF5555;
 
     private int pageSize = 7;
     private final Screen parent;
@@ -39,6 +43,7 @@ public final class ClientConfigScreen extends Screen {
     private final List<Row> rows = new ArrayList<>();
     /** 子窗口返回和窗口缩放时保留尚未保存的输入。 */
     private final Map<ConfigDefinitions.Value, String> drafts = new HashMap<>();
+    private final Map<ConfigDefinitions.Value, Long> savedAt = new HashMap<>();
     private ITextComponent status = new net.minecraft.util.text.TextComponentString("");
 
     public ClientConfigScreen(Screen parent, ConfigDefinitions.ClientCategory category) {
@@ -104,22 +109,28 @@ public final class ClientConfigScreen extends Screen {
             boolean itemPicker = definition == ConfigDefinitions.NEARBY_AUTO_TORCH_ITEM
                     || definition == ConfigDefinitions.SELECTION_TOOL_ITEM
                     || definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM
-                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM;
+                    || definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
+                    || definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_ITEM;
+            boolean biomePicker = definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES;
             boolean colorPicker = definition instanceof ConfigDefinitions.StringValue && definition.key().endsWith("Color");
-            EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker ? 144 : 168, 16,
+            EditBox value = new EditBox(font, valueX, y + 2, itemPicker || colorPicker || biomePicker ? 144 : 168, 16,
                     LegacyText.string(new net.minecraft.util.text.TextComponentString(rowLabel(definition))));
-            value.setMaxLength(128);
+            value.setMaxLength(biomePicker ? 65536 : 128);
             value.setValue(drafts.getOrDefault(definition, String.valueOf(ClientConfig.get(definition))));
             value.setResponder(text -> drafts.put(definition, text));
             if (tooltip != null) LegacyTooltips.set(value, tooltip);
             addButton(value);
-            if (itemPicker || colorPicker) {
+            if (itemPicker || colorPicker || biomePicker) {
                 addButton(new ValuePickerButton(valueX + 148, y, colorPicker, value::getValue, button -> {
                     Consumer<String> selected = text -> {
                         drafts.put(definition, text);
                         minecraft.displayGuiScreen(this);
                     };
-                    if (colorPicker) {
+                    if (biomePicker) {
+                        // 群系列表是多选，每次勾选直接回填输入框；关闭列表后再点外面的保存按钮。
+                        minecraft.displayGuiScreen(new BiomeSelectionScreen(this, value.getValue(),
+                                text -> drafts.put(definition, text)));
+                    } else if (colorPicker) {
                         minecraft.displayGuiScreen(new ColorPickerScreen(this, value.getValue(),
                                 String.valueOf(ClientConfig.get(definition)), selected));
                     } else {
@@ -127,23 +138,29 @@ public final class ClientConfigScreen extends Screen {
                                 definition != ConfigDefinitions.SELECTION_TOOL_ITEM,
                                 definition == ConfigDefinitions.TASK_DEFAULT_SLIME_PREVENTION_ITEM
                                         ? com.sakurakugu.autotorch.SlimeSpawnRules::supportsPrevention
-                                        : item -> true,
-                                selected));
+                                        : definition == ConfigDefinitions.TASK_DEFAULT_UNDERWATER_ITEM
+                                                ? com.sakurakugu.autotorch.UnderwaterLightingRules::supports : item -> true, selected,
+                                // 区间照明任务的放置物品故意不限定光源，改由右上角开关手动筛选。
+                                definition == ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM));
                     }
                 }));
             }
-            addButton(new IconButton(valueX + 172, y, 20, 20, PixelGlyph.SAVE,
+            IconButton saveButton = new IconButton(valueX + 172, y, 20, 20, PixelGlyph.SAVE,
                     new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.config_save"), button -> {
                 try {
                     ClientConfig.set(definition, value.getValue());
                     value.setValue(String.valueOf(ClientConfig.get(definition)));
                     status = new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.config_saved", definition.key());
                     value.setTextColor(0xFFE0E0E0);
+                    savedAt.put(definition, System.currentTimeMillis());
                 } catch (IllegalArgumentException exception) {
                     status = new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.config_invalid");
                     value.setTextColor(0xFFFF5555);
                 }
-            }));
+            });
+            // 未保存的内容把保存图标染红，刚保存后先变绿 2 秒。
+            saveButton.setGlyphColor(() -> saveGlyphColor(definition, value));
+            addButton(saveButton);
             addButton(resetButton(definition, valueX + 196, y, () -> {
                 value.setValue(String.valueOf(ClientConfig.get(definition)));
                 value.setTextColor(0xFFE0E0E0);
@@ -375,6 +392,15 @@ public final class ClientConfigScreen extends Screen {
 
     private IconButton resetButton(ConfigDefinitions.Value definition, int x, int y) {
         return resetButton(definition, x, y, null);
+    }
+
+    /** 保存图标颜色：刚保存显示绿色，内容与已保存值不同则显示红色，否则白色。 */
+    private int saveGlyphColor(ConfigDefinitions.Value definition, EditBox value) {
+        Long savedTime = savedAt.get(definition);
+        if (savedTime != null && System.currentTimeMillis() - savedTime < SAVED_FLASH_MILLIS) {
+            return GLYPH_SAVED;
+        }
+        return value.getValue().equals(String.valueOf(ClientConfig.get(definition))) ? 0xFFFFFFFF : GLYPH_DIRTY;
     }
 
     private IconButton resetButton(ConfigDefinitions.Value definition, int x, int y, Runnable refresh) {

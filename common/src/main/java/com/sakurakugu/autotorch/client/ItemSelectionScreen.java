@@ -20,6 +20,8 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.Items;
+import java.util.function.Predicate;
+import net.minecraft.util.ResourceLocation;
 
 /** 只读的创造物品选择器：复用创造分类，点击后仅回填 ID，不改变玩家背包。 */
 final class ItemSelectionScreen extends Screen {
@@ -28,10 +30,14 @@ final class ItemSelectionScreen extends Screen {
     private static final int DROPDOWN_WIDTH = 92;
     /** 展开后每个分类选项的行高。 */
     private static final int POPUP_ROW_HEIGHT = 16;
+    /** 右上角光源筛选开关的尺寸，与返回按钮一致。 */
+    private static final int LIGHT_TOGGLE_SIZE = 20;
     private final Screen parent;
     private final boolean blocksOnly;
     private final Consumer<String> selected;
-    private final java.util.function.Predicate<Item> allowed;
+    private final Predicate<Item> allowed;
+    /** 是否提供右上角的光源筛选开关，目前只在区间照明任务的放置物品里显示。 */
+    private final boolean lightFilter;
     private final List<Group> groups = new ArrayList<>();
     private final List<ItemButton> itemButtons = new ArrayList<>();
     private List<ItemStack> filtered = java.util.Arrays.asList();
@@ -45,19 +51,27 @@ final class ItemSelectionScreen extends Screen {
     private Button previous;
     private Button next;
     private IconButton backButton;
+    /** 是否只显示发光方块，由右上角开关切换。 */
+    private boolean lightOnly;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
         this(parent, current, blocksOnly, item -> true, selected);
     }
 
-    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly,
-            java.util.function.Predicate<Item> allowed, Consumer<String> selected) {
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
+            Consumer<String> selected) {
+        this(parent, current, blocksOnly, allowed, selected, false);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
+            Consumer<String> selected, boolean lightFilter) {
         super(new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.item_picker_title"));
         this.allowed = allowed;
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
         this.selected = selected;
+        this.lightFilter = lightFilter;
     }
 
     @Override
@@ -99,6 +113,9 @@ final class ItemSelectionScreen extends Screen {
                 new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.back"), button -> onClose()));
         // 下拉控件最后加入，确保展开列表在所有物品与翻页控件之后绘制。
         categoryDropdown = addButton(new CategoryDropdown(dropdownX, 58, dropdownWidth, 21));
+        if (lightFilter) {
+            addButton(new LightFilterButton(width - 8 - LIGHT_TOGGLE_SIZE, 8));
+        }
         filterItems();
         setInitialFocus(search);
     }
@@ -160,10 +177,16 @@ final class ItemSelectionScreen extends Screen {
 
     private void filterItems() {
         String needle = query.trim().toLowerCase(Locale.ROOT);
-        filtered = groups.get(groupIndex).items().stream().filter(stack -> needle.isEmpty()
+        filtered = groups.get(groupIndex).items().stream().filter(stack -> !lightOnly || emitsLight(stack)).filter(stack -> needle.isEmpty()
                 || ForgeRegistries.ITEMS.getKey(stack.getItem()).toString().contains(needle)
                 || stack.getTextComponent().getFormattedText().toLowerCase(Locale.ROOT).contains(needle)).collect(java.util.stream.Collectors.toList());
         refreshPage();
+    }
+
+    /** 与区间照明任务一致，按方块放置状态的发光等级判断是否为光源。 */
+    private static boolean emitsLight(ItemStack stack) {
+        return stack.getItem() instanceof ItemBlock
+                && ((ItemBlock) stack.getItem()).getBlock().getDefaultState().getLightValue() > 0;
     }
 
     private void changeGroup(int delta) {
@@ -284,6 +307,40 @@ final class ItemSelectionScreen extends Screen {
         }
         @Override public int hashCode() { return java.util.Objects.hash(name, items, icon); }
  }
+
+    /**
+     * 右上角的光源筛选开关：背景沿用原版按钮纹理，中间画一个不带亮度数字的灯泡图标。
+     * 关闭时把图标压暗，开启时换成高亮按钮底色，避免两种状态看起来一样。
+     */
+    private final class LightFilterButton extends Button {
+        private final ResourceLocation BUTTON = new ResourceLocation("minecraft", "widget/button");
+        private final ResourceLocation BUTTON_HIGHLIGHTED = new ResourceLocation("minecraft", "widget/button_highlighted");
+
+        LightFilterButton(int x, int y) {
+            super(x, y, LIGHT_TOGGLE_SIZE, LIGHT_TOGGLE_SIZE, "", button -> {
+                LightFilterButton self = (LightFilterButton) button;
+                lightOnly = !lightOnly;
+                page = 0;
+                self.refreshLightTooltip();
+                filterItems();
+            });
+            refreshLightTooltip();
+        }
+
+        private void refreshLightTooltip() {
+            LegacyTooltips.set(this, new net.minecraft.util.text.TextComponentTranslation(lightOnly
+                    ? "screen.autotorch.item_picker_light_only_on"
+                    : "screen.autotorch.item_picker_light_only_off"));
+        }
+
+        @Override
+        public void renderButton(int mouseX, int mouseY, float partialTick) {
+            LegacyWidgetSprites.blit(lightOnly ? BUTTON_HIGHLIGHTED : BUTTON,
+                    x, y, getWidth(), height);
+            PixelGlyph.LIGHT.drawCentered(x, y, getWidth(), height,
+                    lightOnly ? 0xFFFFFFFF : 0xFF9A9A9A);
+        }
+    }
 
     /**
      * 页面中间的分类下拉按钮：点击展开全部创造分类，点击某一项直接切换。

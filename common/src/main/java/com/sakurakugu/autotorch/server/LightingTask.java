@@ -53,6 +53,7 @@ final class LightingTask {
     private final AreaZoneIndex exclusions;
     private final Random random;
     private final SlimePreventionPass slimePrevention;
+    private final UnderwaterLightingPass underwater;
     private final Map<Long, List<BlockPos>> placedByCell = new HashMap<>();
 
     // scanIndex 在当前扫描轮次中的位置；第二轮会缩短间距以补齐遗漏暗区。
@@ -78,7 +79,10 @@ final class LightingTask {
             List<AreaZone> exclusions,
             UUID playerId,
             boolean preventSlimes,
-            net.minecraft.item.ItemBlock slimePreventionItem
+            net.minecraft.item.ItemBlock slimePreventionItem,
+            boolean lightUnderwater,
+            net.minecraft.item.ItemBlock underwaterItem,
+            List<String> underwaterExcludedBiomes
     ) {
         this.level = level;
         this.selection = selection;
@@ -103,6 +107,9 @@ final class LightingTask {
                 && level.dimension.getType() == DimensionType.OVERWORLD
                 ? new SlimePreventionPass(level, selection, scanMin.getY(), scanMax.getY(),
                         this.exclusions, slimePreventionItem, consumeTorches) : null;
+        this.underwater = lightUnderwater ? new UnderwaterLightingPass(level, selection, scanMin, scanMax,
+                this.exclusions, underwaterItem, underwaterExcludedBiomes, lightThreshold,
+                undergroundOnly, consumeTorches) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()
@@ -147,6 +154,21 @@ final class LightingTask {
                     pass = 1;
                     scanIndex = 0;
                     continue;
+                }
+                if (underwater != null && !underwater.done()) {
+                    UnderwaterLightingPass.Result result = underwater.tick(player,
+                            scanBudget - scannedThisTick, placeBudget - placedThisTick);
+                    scannedThisTick += result.scanned();
+                    placedThisTick += result.placed();
+                    if (result.outOfItems()) {
+                        return finish(player, "message.autotorch.out_of_torches", scannedThisTick, placedThisTick,
+                                underwater.itemName(), underwater.placed());
+                    }
+                    if (maxTorches > 0 && totalPlacedCount() >= maxTorches) {
+                        return finish(player, "message.autotorch.total_max_reached", scannedThisTick, placedThisTick,
+                                totalPlacedCount());
+                    }
+                    if (!underwater.done()) return new TickResult(false, scannedThisTick, placedThisTick);
                 }
                 return finish(player, "message.autotorch.completed", scannedThisTick, placedThisTick,
                         placed, placementName(), skippedUnloaded);
@@ -204,7 +226,8 @@ final class LightingTask {
     }
 
     int progressPercent() {
-        long scanned = (long) pass * volume + scanIndex + (slimePrevention == null ? 0 : slimePrevention.scanned());
+        long scanned = (long) pass * volume + scanIndex + (slimePrevention == null ? 0 : slimePrevention.scanned())
+                + (underwater == null ? 0 : underwater.scanned());
         return (int) Math.min(100L, scanned * 100L / totalVolume());
     }
 
@@ -217,28 +240,29 @@ final class LightingTask {
         return ForgeRegistries.ITEMS.getKey(placementItem).toString();
     }
 
-    int slimePreventionCount() {
-        return slimePrevention == null ? 0 : slimePrevention.placed();
-    }
+    int slimePreventionCount() { return slimePrevention == null ? 0 : slimePrevention.placed(); }
+    String slimePreventionItemId() { return slimePrevention == null ? "" : slimePrevention.itemId(); }
+    int underwaterCount() { return underwater == null ? 0 : underwater.placed(); }
+    String underwaterItemId() { return underwater == null ? "" : underwater.itemId(); }
+    private int totalPlacedCount() { return placed + slimePreventionCount() + underwaterCount(); }
+    private long totalVolume() { return volume * 2L + (slimePrevention == null ? 0 : slimePrevention.volume())
+            + (underwater == null ? 0 : underwater.volume()); }
 
-    String slimePreventionItemId() {
-        return slimePrevention == null ? "" : slimePrevention.itemId();
-    }
-
-    private int totalPlacedCount() {
-        return placed + slimePreventionCount();
-    }
-
-    private long totalVolume() {
-        return volume * 2L + (slimePrevention == null ? 0 : slimePrevention.volume());
-    }
-
-    void reportSlimePrevention(EntityPlayerMP player) {
+    void reportAdditionalPasses(EntityPlayerMP player) {
         if (slimePrevention != null) slimePrevention.report(player);
+        if (underwater != null) underwater.report(player);
     }
 
     private void sendProgress(EntityPlayerMP player) {
         int percent = progressPercent();
+        if (pass == 1 && scanIndex >= volume && underwater != null) {
+            int filled = (int) (underwater.scanned() * PROGRESS_BAR_LENGTH / underwater.volume());
+            ITextComponent bar = new TextComponentString(progressBar(filled)).applyTextStyle(TextFormatting.AQUA)
+                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - filled)).applyTextStyle(TextFormatting.DARK_GRAY));
+            player.sendStatusMessage(new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
+                    bar, percent, LightingTaskPhase.UNDERWATER.displayName(), totalPlacedCount()), true);
+            return;
+        }
         if (slimePrevention != null && !slimePrevention.done()) {
             int filled = (int) (slimePrevention.scanned() * PROGRESS_BAR_LENGTH / slimePrevention.volume());
             ITextComponent bar = new TextComponentString(progressBar(filled)).applyTextStyle(TextFormatting.LIGHT_PURPLE)
@@ -278,7 +302,7 @@ final class LightingTask {
             Object... messageArguments
     ) {
         player.sendStatusMessage(new TextComponentString(""), true);
-        reportSlimePrevention(player);
+        reportAdditionalPasses(player);
         player.sendStatusMessage(new TextComponentTranslation(messageKey, messageArguments), false);
         return new TickResult(true, scannedThisTick, placedThisTick);
     }

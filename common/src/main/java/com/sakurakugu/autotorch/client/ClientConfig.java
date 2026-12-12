@@ -123,13 +123,11 @@ public final class ClientConfig {
             } else if (definition instanceof DoubleValue) {
                 double parsed = Double.parseDouble(rawValue);
                 if (!Double.isFinite(parsed) || parsed < ((DoubleValue) definition).minValue() || parsed > ((DoubleValue) definition).maxValue()) throw new IllegalArgumentException();
-                backend.setDouble(((DoubleValue) definition).key(), parsed);
+                backend.setDouble(definition.key(), parsed);
             } else if (definition instanceof StringValue) {
-                if (!((StringValue) definition).accepts(rawValue)) throw new IllegalArgumentException();
-                if (((StringValue) definition) == SELECTION_TOOL_ITEM
-                        || ((StringValue) definition) == NEARBY_AUTO_TORCH_ITEM
-                        || ((StringValue) definition) == TASK_DEFAULT_PLACEMENT_ITEM
-                        || ((StringValue) definition) == TASK_DEFAULT_SLIME_PREVENTION_ITEM) {
+                StringValue value = (StringValue) definition;
+                if (!value.accepts(rawValue)) throw new IllegalArgumentException();
+                if (value == SELECTION_TOOL_ITEM || value == NEARBY_AUTO_TORCH_ITEM || value == TASK_DEFAULT_PLACEMENT_ITEM || value == TASK_DEFAULT_SLIME_PREVENTION_ITEM || value == TASK_DEFAULT_UNDERWATER_ITEM) {
                     Item item = resolveItem(rawValue);
                     if (item == null || item == Items.AIR
                             || (((StringValue) definition) != SELECTION_TOOL_ITEM && !(item instanceof ItemBlock))) {
@@ -140,7 +138,13 @@ public final class ClientConfig {
                         && !SlimeSpawnRules.supportsPrevention(resolveItem(rawValue))) {
                     throw new IllegalArgumentException();
                 }
-                backend.setString(((StringValue) definition).key(), rawValue);
+                if (value == TASK_DEFAULT_UNDERWATER_ITEM && !com.sakurakugu.autotorch.UnderwaterLightingRules.supports(resolveItem(rawValue))) {
+                    throw new IllegalArgumentException();
+                }
+                if (value == TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES) {
+                    rawValue = String.join(",", com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(rawValue));
+                }
+                backend.setString(value.key(), rawValue);
             }
             backend.save();
             reload();
@@ -149,6 +153,12 @@ public final class ClientConfig {
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException("Invalid value for " + definition.key(), exception);
         }
+    }
+
+    public static boolean lightsUnderwater() { return bool(TASK_DEFAULT_LIGHT_UNDERWATER); }
+    public static String underwaterItemId() { return string(TASK_DEFAULT_UNDERWATER_ITEM); }
+    public static List<String> underwaterExcludedBiomes() {
+        return com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(string(TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES));
     }
 
     public static boolean isNearbyAutoTorchEnabled() { return bool(NEARBY_AUTO_TORCH_ENABLED); }
