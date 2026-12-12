@@ -10,19 +10,17 @@ import java.util.Map;
 import java.util.Set;
 
 import com.sakurakugu.autotorch.SlimeSpawnRules;
+import com.sakurakugu.autotorch.DrownedSpawnRules;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.World;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.entity.EntitySpawnPlacementRegistry;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.EnumLightType;
 import net.minecraft.world.WorldEntitySpawner;
-import net.minecraft.world.biome.Biome;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.state.BlockFaceShape;
 
@@ -500,7 +498,7 @@ public final class LightOverlayState {
             IBlockState floor, IBlockState feetState, IBlockState headState
     ) {
         if (drownedDetectionEnabled
-                && isDrownedRisk(level, feet, head, floor, feetState, headState)) {
+                && DrownedSpawnRules.isRiskPosition(level, feet, head, floor, feetState, headState)) {
             return marker(level, feet, RiskType.DROWNED);
         }
         if (!level.getFluidState(feet).isEmpty() || !level.getFluidState(head).isEmpty()) {
@@ -550,41 +548,6 @@ public final class LightOverlayState {
         return seed != null && SlimeSpawnRules.isSlimeChunk(pos, seed);
     }
 
-
-    private static boolean isDrownedRisk(
-            World level, BlockPos feet, BlockPos head,
-            IBlockState floorState, IBlockState feetState, IBlockState headState
-    ) {
-        // 每个连续且可生成怪物的水柱中，仅保留最高的完全有效位置。
-        return isDrownedSpawnPosition(level, feet, floorState, feetState)
-                && !isDrownedSpawnPosition(level, head, feetState, headState);
-    }
-
-    private static boolean isDrownedSpawnPosition(
-            World level, BlockPos pos, IBlockState belowState, IBlockState state
-    ) {
-        // 绝大多数位置都不是水，先用方块状态快速排除，避免无意义地查询光照引擎。
-        if (!state.getFluidState().isTagged(FluidTags.WATER)
-                || !belowState.getFluidState().isTagged(FluidTags.WATER)
-                || level.getFluidState(pos.up()).isTagged(FluidTags.WATER)
-                || level.getLightFor(EnumLightType.BLOCK, pos) > 7) {
-            return false;
-        }
-
-        Biome biome = level.getBiome(pos);
-        return biomeAllowsDrowned(biome)
-                && (biome.getCategory() == Biome.Category.RIVER
-                || pos.getY() < level.getSeaLevel() - 5);
-    }
-
-    private static boolean biomeAllowsDrowned(Biome biome) {
-        boolean drownedInSpawnList = biome.getSpawns(EnumCreatureType.MONSTER).stream()
-                .anyMatch(entry -> entry.entityType == EntityType.DROWNED);
-        // 1.21.11 及以下版本客户端不会可靠同步生物群系生成表，海洋和河流使用原版类别兜底。
-        return drownedInSpawnList
-                || biome.getCategory() == Biome.Category.OCEAN
-                || biome.getCategory() == Biome.Category.RIVER;
-    }
 
     private static Marker marker(World level, BlockPos pos, RiskType riskType) {
         return new Marker(
