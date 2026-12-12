@@ -197,6 +197,40 @@ public enum PixelGlyph {
             GuiComponent.fill(x + 2, y + 12, x + 14, y + 13, color);
         }
     },
+    LIGHT(12, 12) {
+        @Override
+        protected void draw(int x, int y, int color) {
+            GuiComponent.fill(x + 5, y + 1, x + 7, y + 2, color);
+            GuiComponent.fill(x + 4, y + 2, x + 6, y + 3, color);
+            GuiComponent.fill(x + 7, y + 2, x + 9, y + 3, color);
+            GuiComponent.fill(x + 3, y + 3, x + 5, y + 6, color);
+            GuiComponent.fill(x + 8, y + 3, x + 10, y + 6, color);
+            GuiComponent.fill(x + 4, y + 6, x + 6, y + 7, color);
+            GuiComponent.fill(x + 7, y + 6, x + 9, y + 7, color);
+            GuiComponent.fill(x + 5, y + 7, x + 7, y + 8, color);
+            GuiComponent.fill(x + 4, y + 8, x + 8, y + 10, color);
+            GuiComponent.fill(x + 5, y + 10, x + 7, y + 11, color);
+            GuiComponent.fill(x + 1, y + 2, x + 2, y + 3, color);
+            GuiComponent.fill(x + 10, y + 2, x + 11, y + 3, color);
+        }
+    },
+    WATER(12, 12) {
+        @Override
+        protected void draw(int x, int y, int color) {
+            GuiComponent.fill(x + 5, y + 1, x + 8, y + 2, color);
+            GuiComponent.fill(x + 4, y + 2, x + 6, y + 3, color);
+            GuiComponent.fill(x + 7, y + 2, x + 9, y + 3, color);
+            GuiComponent.fill(x + 3, y + 3, x + 5, y + 4, color);
+            GuiComponent.fill(x + 8, y + 3, x + 10, y + 4, color);
+            GuiComponent.fill(x + 2, y + 4, x + 4, y + 7, color);
+            GuiComponent.fill(x + 9, y + 4, x + 11, y + 7, color);
+            GuiComponent.fill(x + 3, y + 7, x + 5, y + 8, color);
+            GuiComponent.fill(x + 8, y + 7, x + 10, y + 8, color);
+            GuiComponent.fill(x + 4, y + 8, x + 6, y + 9, color);
+            GuiComponent.fill(x + 7, y + 8, x + 9, y + 9, color);
+            GuiComponent.fill(x + 5, y + 9, x + 8, y + 10, color);
+        }
+    },
     ARROW_LEFT(10, 10) { // 左箭头图标：尖角指向左侧，用于翻页，宽高均 10。
         @Override
         protected void draw(int x, int y, int color) {

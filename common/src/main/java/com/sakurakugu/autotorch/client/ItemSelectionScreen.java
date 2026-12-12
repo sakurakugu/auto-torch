@@ -16,6 +16,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.core.NonNullList;
@@ -30,10 +31,12 @@ final class ItemSelectionScreen extends Screen {
     private static final int DROPDOWN_WIDTH = 92;
     /** 展开后每个分类选项的行高。 */
     private static final int POPUP_ROW_HEIGHT = 16;
+    private static final int LIGHT_TOGGLE_SIZE = 20;
     private final Screen parent;
     private final boolean blocksOnly;
     private final Consumer<String> selected;
     private final Predicate<Item> allowed;
+    private final boolean lightFilter;
     private final List<Group> groups = new ArrayList<>();
     private final List<ItemButton> itemButtons = new ArrayList<>();
     private List<ItemStack> filtered = java.util.Arrays.asList();
@@ -47,6 +50,8 @@ final class ItemSelectionScreen extends Screen {
     private Button previous;
     private Button next;
     private IconButton backButton;
+    /** 是否只显示发光方块，由右上角开关切换。 */
+    private boolean lightOnly;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
         this(parent, current, blocksOnly, item -> true, selected);
@@ -54,12 +59,18 @@ final class ItemSelectionScreen extends Screen {
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
             Consumer<String> selected) {
+        this(parent, current, blocksOnly, allowed, selected, false);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
+            Consumer<String> selected, boolean lightFilter) {
         super(new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.item_picker_title"));
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
         this.allowed = allowed;
         this.selected = selected;
+        this.lightFilter = lightFilter;
     }
 
     @Override
@@ -101,6 +112,7 @@ final class ItemSelectionScreen extends Screen {
                 new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.back"), button -> onClose()));
         // 下拉控件最后加入，确保展开列表在所有物品与翻页控件之后绘制。
         categoryDropdown = addButton(new CategoryDropdown(dropdownX, 58, dropdownWidth, 21));
+        if (lightFilter) addButton(new LightFilterButton(width - 8 - LIGHT_TOGGLE_SIZE, 8));
         filterItems();
         setInitialFocus(search);
     }
@@ -156,7 +168,8 @@ final class ItemSelectionScreen extends Screen {
 
     private void filterItems() {
         String needle = query.trim().toLowerCase(Locale.ROOT);
-        filtered = groups.get(groupIndex).items().stream().filter(stack -> needle.isEmpty()
+        filtered = groups.get(groupIndex).items().stream()
+                .filter(stack -> !lightOnly || emitsLight(stack)).filter(stack -> needle.isEmpty()
                 || Registry.ITEM.getKey(stack.getItem()).toString().contains(needle)
                 || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(needle)).collect(java.util.stream.Collectors.toList());
         refreshPage();
@@ -166,6 +179,38 @@ final class ItemSelectionScreen extends Screen {
         groupIndex = Math.floorMod(groupIndex + delta, groups.size());
         page = 0;
         filterItems();
+    }
+
+    private static boolean emitsLight(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem
+                && ((BlockItem) stack.getItem()).getBlock().defaultBlockState().getLightEmission() > 0;
+    }
+
+    private final class LightFilterButton extends Button {
+        private final ResourceLocation background = new ResourceLocation("minecraft", "widget/button");
+        private final ResourceLocation highlighted = new ResourceLocation("minecraft", "widget/button_highlighted");
+
+        LightFilterButton(int x, int y) {
+            super(x, y, LIGHT_TOGGLE_SIZE, LIGHT_TOGGLE_SIZE, "", button -> {
+                lightOnly = !lightOnly;
+                page = 0;
+                ((LightFilterButton) button).refreshLightTooltip();
+                filterItems();
+            });
+            refreshLightTooltip();
+        }
+
+        private void refreshLightTooltip() {
+            LegacyTooltips.set(this, new net.minecraft.network.chat.TranslatableComponent(lightOnly
+                    ? "screen.autotorch.item_picker_light_only_on"
+                    : "screen.autotorch.item_picker_light_only_off"));
+        }
+
+        @Override
+        public void renderButton(int mouseX, int mouseY, float partialTick) {
+            LegacyWidgetSprites.blit(lightOnly ? highlighted : background, x, y, getWidth(), height);
+            PixelGlyph.LIGHT.drawCentered(x, y, getWidth(), height, lightOnly ? 0xFFFFFFFF : 0xFF9A9A9A);
+        }
     }
 
     /** 从右侧分类下拉列表直接切到指定分类。 */
