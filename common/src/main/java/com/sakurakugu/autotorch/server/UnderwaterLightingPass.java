@@ -1,0 +1,176 @@
+package com.sakurakugu.autotorch.server;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import com.sakurakugu.autotorch.UnderwaterLightingRules;
+import com.sakurakugu.autotorch.network.AreaZone;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
+final class UnderwaterLightingPass {
+    private static final int PLACEMENT_SEARCH_SCAN_COST = 129;
+    private final ServerLevel level;
+    private final AreaZone selection;
+    private final BlockPos min;
+    private final int sizeX;
+    private final int sizeZ;
+    private final long volume;
+    private final AreaZoneIndex exclusions;
+    private final Set<ResourceLocation> excludedBiomes;
+    private final BlockItem item;
+    private final BlockState state;
+    private final int threshold;
+    private final boolean undergroundOnly;
+    private final boolean consume;
+    private long scanned;
+    private int placed;
+    private int skippedUnloaded;
+    private int unsupported;
+
+    UnderwaterLightingPass(ServerLevel level, AreaZone selection, BlockPos min, BlockPos max,
+            AreaZoneIndex exclusions, BlockItem item, List<String> excludedBiomes,
+            int threshold, boolean undergroundOnly, boolean consume) {
+        this.level = level;
+        this.selection = selection;
+        this.min = min.immutable();
+        this.sizeX = max.getX() - min.getX() + 1;
+        this.sizeZ = max.getZ() - min.getZ() + 1;
+        this.volume = (long) sizeX * sizeZ * (max.getY() - min.getY() + 1);
+        this.exclusions = exclusions;
+        this.item = item;
+        this.state = UnderwaterLightingRules.placementState(item);
+        this.excludedBiomes = excludedBiomes.stream().map(ResourceLocation::parse).collect(Collectors.toUnmodifiableSet());
+        this.threshold = threshold;
+        this.undergroundOnly = undergroundOnly;
+        this.consume = consume;
+    }
+
+    Result tick(ServerPlayer player, int scanBudget, int placeBudget) {
+        int scans = 0;
+        while (!done() && scans < scanBudget && placeBudget > 0) {
+            long index = scanned++;
+            BlockPos pos = min.offset((int) (index % sizeX), (int) (index / sizeX / sizeZ),
+                    (int) (index / sizeX % sizeZ));
+            scans++;
+            if (!selection.contains(pos) || exclusions.contains(pos)) continue;
+            if (!loaded(pos)) {
+                skippedUnloaded++;
+                continue;
+            }
+            if (!water(pos) || !water(pos.below()) || excludedBiome(pos)
+                    || level.getBrightness(LightLayer.BLOCK, pos) > threshold
+                    || undergroundOnly && level.getBrightness(LightLayer.SKY, pos) > 0) continue;
+            scans += PLACEMENT_SEARCH_SCAN_COST;
+            Placement placement = findPlacement(player, pos);
+            if (placement == null) {
+                unsupported++;
+                continue;
+            }
+            if (consume && !player.getInventory().contains(stack -> stack.is(item))) {
+                return new Result(scans, 0, true);
+            }
+            if (!level.setBlock(placement.pos(), placement.state(), Block.UPDATE_ALL)) continue;
+            if (consume) {
+                for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                    ItemStack stack = player.getInventory().getItem(slot);
+                    if (stack.is(item)) {
+                        stack.shrink(1);
+                        player.getInventory().setChanged();
+                        break;
+                    }
+                }
+            }
+            placed++;
+            return new Result(scans, 1, false);
+        }
+        return new Result(scans, 0, false);
+    }
+
+    private Placement findPlacement(ServerPlayer player, BlockPos darkPos) {
+        Placement best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (BlockPos raw : BlockPos.withinManhattan(darkPos, 4, 4, 4)) {
+            if (raw.distManhattan(darkPos) > 4) break;
+            // 水面位置优先下沉一格，让照明方块完全没入水中，避免露出水面。
+            BlockPos candidate = UnderwaterLightingRules.submergedPlacement(raw.immutable(),
+                    this::water, pos -> level.getBlockState(pos).isAir());
+            if (!selection.contains(candidate)
+                    || exclusions.contains(candidate) || !loaded(candidate) || !water(candidate)
+                    || excludedBiome(candidate) || !player.mayInteract(level, candidate)
+                    || undergroundOnly && level.getBrightness(LightLayer.SKY, candidate) > 0) continue;
+            BlockState placedState = state;
+            if (!placedState.canSurvive(level, candidate) && state.hasProperty(BlockStateProperties.HANGING)) {
+                placedState = state.setValue(BlockStateProperties.HANGING, true);
+            }
+            if (!placedState.canSurvive(level, candidate)
+                    || !level.isUnobstructed(placedState, candidate, CollisionContext.empty())) continue;
+            int rank = candidateRank(candidate);
+            if (rank < bestRank) {
+                bestRank = rank;
+                best = new Placement(candidate.immutable(), placedState);
+                if (rank == 0) break;
+            }
+        }
+        return best;
+    }
+
+    /** 排名越小越优先：先保证完全没入水中，其次优先贴边，避免照明方块悬在水面中间。 */
+    private int candidateRank(BlockPos pos) {
+        boolean exposed = level.getBlockState(pos.above()).isAir();
+        return (exposed ? 4 : 0) + (touchesBoundary(pos) ? 0 : 1);
+    }
+
+    private boolean touchesBoundary(BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            BlockPos neighbor = pos.relative(direction);
+            if (loaded(neighbor) && level.getBlockState(neighbor).isFaceSturdy(level, neighbor, direction.getOpposite())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean water(BlockPos pos) {
+        return level.isInWorldBounds(pos) && level.getBlockState(pos).is(Blocks.WATER)
+                && level.getFluidState(pos).isSource();
+    }
+
+    private boolean excludedBiome(BlockPos pos) {
+        return level.getBiome(pos).unwrapKey().map(key -> excludedBiomes.contains(key.location())).orElse(false);
+    }
+
+    private boolean loaded(BlockPos pos) {
+        return level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+    }
+
+    boolean done() { return scanned >= volume; }
+    long scanned() { return scanned; }
+    long volume() { return volume; }
+    int placed() { return placed; }
+    String itemId() { return BuiltInRegistries.ITEM.getKey(item).toString(); }
+    Component itemName() { return new ItemStack(item).getHoverName(); }
+
+    void report(ServerPlayer player) {
+        player.sendSystemMessage(Component.translatable("message.autotorch.underwater_summary",
+                placed, itemName(), skippedUnloaded, unsupported));
+    }
+
+    private record Placement(BlockPos pos, BlockState state) { }
+    record Result(int scanned, int placed, boolean outOfItems) { }
+}

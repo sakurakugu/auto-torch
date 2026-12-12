@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -30,10 +31,14 @@ final class ItemSelectionScreen extends Screen {
     private static final int DROPDOWN_WIDTH = 92;
     /** 展开后每个分类选项的行高。 */
     private static final int POPUP_ROW_HEIGHT = 16;
+    /** 右上角光源筛选开关的尺寸，与返回按钮一致。 */
+    private static final int LIGHT_TOGGLE_SIZE = 20;
     private final Screen parent;
     private final boolean blocksOnly;
     private final Consumer<String> selected;
     private final Predicate<Item> allowed;
+    /** 是否提供右上角的光源筛选开关，目前只在区间照明任务的放置物品里显示。 */
+    private final boolean lightFilter;
     private final List<Group> groups = new ArrayList<>();
     private final List<ItemButton> itemButtons = new ArrayList<>();
     private List<ItemStack> filtered = List.of();
@@ -46,6 +51,8 @@ final class ItemSelectionScreen extends Screen {
     private CategoryDropdown categoryDropdown;
     private Button previous;
     private Button next;
+    /** 是否只显示发光方块，由右上角开关切换。 */
+    private boolean lightOnly;
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Consumer<String> selected) {
         this(parent, current, blocksOnly, item -> true, selected);
@@ -53,12 +60,18 @@ final class ItemSelectionScreen extends Screen {
 
     ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
             Consumer<String> selected) {
+        this(parent, current, blocksOnly, allowed, selected, false);
+    }
+
+    ItemSelectionScreen(Screen parent, String current, boolean blocksOnly, Predicate<Item> allowed,
+            Consumer<String> selected, boolean lightFilter) {
         super(Component.translatable("screen.autotorch.item_picker_title"));
         this.allowed = allowed;
         this.parent = parent;
         this.selectedId = current;
         this.blocksOnly = blocksOnly;
         this.selected = selected;
+        this.lightFilter = lightFilter;
     }
 
     @Override
@@ -96,6 +109,9 @@ final class ItemSelectionScreen extends Screen {
                 button -> changePage(1)));
         addRenderableWidget(new IconButton(8, 8, 20, 20, PixelGlyph.BACK,
                 Component.translatable("screen.autotorch.back"), button -> onClose()));
+        if (lightFilter) {
+            addRenderableWidget(new LightFilterButton(width - 8 - LIGHT_TOGGLE_SIZE, 8));
+        }
         // 下拉控件最后加入，确保展开列表在所有物品与翻页控件之后绘制。
         categoryDropdown = addRenderableWidget(new CategoryDropdown(dropdownX, 58, dropdownWidth, 21));
         filterItems();
@@ -140,10 +156,18 @@ final class ItemSelectionScreen extends Screen {
 
     private void filterItems() {
         String needle = query.strip().toLowerCase(Locale.ROOT);
-        filtered = groups.get(groupIndex).items().stream().filter(stack -> needle.isEmpty()
-                || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().contains(needle)
-                || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(needle)).toList();
+        filtered = groups.get(groupIndex).items().stream()
+                .filter(stack -> !lightOnly || emitsLight(stack))
+                .filter(stack -> needle.isEmpty()
+                        || BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().contains(needle)
+                        || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(needle)).toList();
         refreshPage();
+    }
+
+    /** 与区间照明任务一致，按方块放置状态的发光等级判断是否为光源。 */
+    private static boolean emitsLight(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock().defaultBlockState().getLightEmission() > 0;
     }
 
     private void changeGroup(int delta) {
@@ -237,6 +261,40 @@ final class ItemSelectionScreen extends Screen {
     }
 
     private record Group(Component name, List<ItemStack> items, ItemStack icon) { }
+
+    /**
+     * 右上角的光源筛选开关：背景沿用原版按钮纹理，中间画一个不带亮度数字的灯泡图标。
+     * 关闭时把图标压暗，开启时换成高亮按钮底色，避免两种状态看起来一样。
+     */
+    private final class LightFilterButton extends Button {
+        private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+        private static final ResourceLocation BUTTON_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+
+        LightFilterButton(int x, int y) {
+            super(x, y, LIGHT_TOGGLE_SIZE, LIGHT_TOGGLE_SIZE, Component.empty(), button -> {
+                LightFilterButton self = (LightFilterButton) button;
+                lightOnly = !lightOnly;
+                page = 0;
+                self.refreshLightTooltip();
+                filterItems();
+            }, DEFAULT_NARRATION);
+            refreshLightTooltip();
+        }
+
+        private void refreshLightTooltip() {
+            setTooltip(Tooltip.create(Component.translatable(lightOnly
+                    ? "screen.autotorch.item_picker_light_only_on"
+                    : "screen.autotorch.item_picker_light_only_off")));
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            graphics.blitSprite(lightOnly ? BUTTON_HIGHLIGHTED : BUTTON,
+                    getX(), getY(), getWidth(), getHeight());
+            PixelGlyph.LIGHT.drawCentered(graphics, getX(), getY(), getWidth(), getHeight(),
+                    lightOnly ? 0xFFFFFFFF : 0xFF9A9A9A);
+        }
+    }
 
     /**
      * 页面中间的分类下拉按钮：点击展开全部创造分类，点击某一项直接切换。
