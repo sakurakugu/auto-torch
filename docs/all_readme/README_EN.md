@@ -107,10 +107,10 @@ When contributing a translation, submit the `.json` file in a pull request targe
 - Enter coordinates or select two points by left- and right-clicking with the selection tool.
 - A cuboid uses A and B as opposite corners. A sphere uses A as its center and the straight-line distance from A to B as its radius.
 - You can configure one green lighting area and multiple red exclusion areas. Several display modes are available.
-- Set the task's maximum block light (0-15). The task processes positions whose block light is at or below that value, with air at two blocks of height, a block that can be stood on, and block light 0 at the placement position. Positions with sky light can be skipped.
+- Set the task's maximum block light (0-15). Land lighting processes positions whose block light is at or below that value, with air at two blocks of height and a block that can be stood on. Positions with sky light can be skipped.
 - The mod first prefers placing a torch beneath a dark position. If that is not possible, it randomly searches nearby for a valid position. Only loaded chunks are processed; chunks are never force-loaded.
-- Scanning runs in two passes: the first uses the configured minimum spacing, and the second uses a smaller spacing to fill remaining gaps.
-- You can limit the maximum number of torches placed by a task; `0` means unlimited. You can also choose whether regular torches in the inventory are consumed.
+- Area lighting runs in four stages: slime prevention (slime chunks) first, then two land-lighting passes, and underwater lighting last.
+- Underwater lighting uses sea lanterns by default and accepts light-emitting full blocks available in this version. Ocean, deep ocean and frozen ocean biomes are excluded by default.
 - Each player can have only one task at a time. A new task replaces the old one.
 
 ## Configuration Files
