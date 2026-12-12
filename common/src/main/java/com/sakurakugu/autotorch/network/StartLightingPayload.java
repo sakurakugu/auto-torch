@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.sakurakugu.autotorch.AutoTorch;
+import com.sakurakugu.autotorch.UnderwaterLightingRules;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +21,10 @@ public record StartLightingPayload(
         int progressIntervalTicks,
         List<AreaZone> exclusions,
         boolean preventSlimes,
-        String slimePreventionItem
+        String slimePreventionItem,
+        boolean lightUnderwater,
+        String underwaterItem,
+        List<String> underwaterExcludedBiomes
 ) implements AutoTorchPayload {
     public static final int MAX_EXCLUSIONS = 32;
     public static final ResourceLocation ID = new ResourceLocation(AutoTorch.MOD_ID + ":start_lighting");
@@ -37,13 +41,17 @@ public record StartLightingPayload(
                 buffer.readVarInt(),
                 readExclusions(buffer),
                 buffer.readBoolean(),
-                buffer.readUtf(256)
+                buffer.readUtf(256),
+                buffer.readBoolean(),
+                buffer.readUtf(256),
+                readBiomes(buffer)
         );
     }
 
     public StartLightingPayload {
         // 固化坐标与列表，避免编码或异步处理期间调用方继续修改数据。
         exclusions = List.copyOf(exclusions);
+        underwaterExcludedBiomes = List.copyOf(underwaterExcludedBiomes);
     }
 
     @Override
@@ -62,6 +70,20 @@ public record StartLightingPayload(
         }
         buffer.writeBoolean(preventSlimes);
         buffer.writeUtf(slimePreventionItem, 256);
+        buffer.writeBoolean(lightUnderwater);
+        buffer.writeUtf(underwaterItem, 256);
+        buffer.writeVarInt(underwaterExcludedBiomes.size());
+        for (String biome : underwaterExcludedBiomes) buffer.writeUtf(biome, 256);
+    }
+
+    private static List<String> readBiomes(FriendlyByteBuf buffer) {
+        int count = buffer.readVarInt();
+        if (count < 0 || count > UnderwaterLightingRules.MAX_EXCLUDED_BIOMES) {
+            throw new DecoderException("Invalid Auto Torch biome count: " + count);
+        }
+        List<String> biomes = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) biomes.add(buffer.readUtf(256));
+        return biomes;
     }
 
     private static void writeZone(FriendlyByteBuf buffer, AreaZone zone) {

@@ -174,6 +174,13 @@ public final class ClientConfigSnapshot {
                 StringValue value = (StringValue) definition;
                 String raw = backend == null ? value.defaultValue() : backend.getString(value.key(), value.defaultValue());
                 result = raw != null && value.accepts(raw) ? raw : value.defaultValue();
+                if (value == TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES) {
+                    try {
+                        result = String.join(",", com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes((String) result));
+                    } catch (IllegalArgumentException exception) {
+                        result = value.defaultValue();
+                    }
+                }
             }
             values.put(definition, result);
         }

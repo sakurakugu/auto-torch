@@ -6,13 +6,13 @@ import net.minecraft.resources.ResourceLocation;
 
 /** 服务端返回照明与防生成材料各自的放置数量和物品 ID；没有相应阶段时 ID 为空串。 */
 public record TaskStatusPayload(boolean running, int percent, int placed, String placementItem,
-        int slimePrevented, String slimePreventionItem)
+        int slimePrevented, String slimePreventionItem, int underwaterPlaced, String underwaterItem)
         implements AutoTorchPayload {
     public static final ResourceLocation ID = new ResourceLocation(AutoTorch.MOD_ID, "task_status");
 
     public static TaskStatusPayload decode(FriendlyByteBuf buffer) {
         return new TaskStatusPayload(buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readUtf(256), buffer.readVarInt(), buffer.readUtf(256));
+                buffer.readUtf(256), buffer.readVarInt(), buffer.readUtf(256), buffer.readVarInt(), buffer.readUtf(256));
     }
 
     @Override
@@ -23,6 +23,8 @@ public record TaskStatusPayload(boolean running, int percent, int placed, String
         buffer.writeUtf(placementItem, 256);
         buffer.writeVarInt(slimePrevented);
         buffer.writeUtf(slimePreventionItem, 256);
+        buffer.writeVarInt(underwaterPlaced);
+        buffer.writeUtf(underwaterItem, 256);
     }
 
     @Override

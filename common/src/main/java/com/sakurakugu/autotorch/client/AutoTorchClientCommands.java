@@ -630,7 +630,8 @@ public final class AutoTorchClientCommands {
                 !ClientConfig.isDefaultIncludeSkyLight(),
                 ClientConfig.stringValue(ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM),
                 ClientConfig.intValue(ConfigDefinitions.TASK_PROGRESS_INTERVAL),
-                SelectionState.exclusions(), ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId()));
+                SelectionState.exclusions(), ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId(),
+                ClientConfig.lightsUnderwater(), ClientConfig.underwaterItemId(), ClientConfig.underwaterExcludedBiomes()));
         return feedback("command.autotorch.task_submitted");
     }
 
@@ -651,6 +652,10 @@ public final class AutoTorchClientCommands {
             if (!status.slimePreventionItem().isBlank()) {
                 feedback("command.autotorch.task_slime_progress", status.slimePrevented(),
                         placementName(status.slimePreventionItem()));
+            }
+            if (!status.underwaterItem().isBlank()) {
+                feedback("command.autotorch.task_underwater_progress", status.underwaterPlaced(),
+                        placementName(status.underwaterItem()));
             }
         } else {
             feedback("command.autotorch.task_idle");
