@@ -43,7 +43,7 @@ public final class ValuePickerButton extends Button {
                 if (item != null) stack = new ItemStack(item);
             }
             if (stack != null) {
-                Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(stack, xPosition + 2, yPosition + 2);
+                ItemIconRenderer.render(stack, xPosition + 2, yPosition + 2);
                 return;
             }
             PixelGlyph.PENCIL.drawCentered(xPosition, yPosition, getWidth(), height, 0xFFFFFFFF);
