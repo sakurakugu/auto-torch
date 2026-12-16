@@ -8,12 +8,11 @@ import com.sakurakugu.autotorch.network.AreaShape;
 import com.sakurakugu.autotorch.network.AreaZone;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
 /** 列出照明范围和所有排除区，并提供分页、原位修改、单条删除和一键清空。 */
-public final class ExclusionListScreen extends Screen {
+public final class ExclusionListScreen extends LegacyScreen {
     private static final int PAGE_SIZE = 6;
     private static final int LIGHTING_TEXT_COLOR = 0xFF50FF70;
     private static final int EXCLUSION_TEXT_COLOR = 0xFFFF5050;
