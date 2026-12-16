@@ -26,7 +26,8 @@ public record StartLightingPayload(
         String slimePreventionItem,
         boolean lightUnderwater,
         String underwaterItem,
-        List<String> underwaterExcludedBiomes
+        List<String> underwaterExcludedBiomes,
+        boolean shallowUnderwater
 ) implements CustomPacketPayload {
     public static final int MAX_EXCLUSIONS = 32;
     public static final Type<StartLightingPayload> TYPE = new Type<>(
@@ -51,7 +52,8 @@ public record StartLightingPayload(
                 buffer.readUtf(256),
                 buffer.readBoolean(),
                 buffer.readUtf(256),
-                readBiomes(buffer)
+                readBiomes(buffer),
+                buffer.readBoolean()
         );
     }
 
@@ -80,6 +82,7 @@ public record StartLightingPayload(
         buffer.writeUtf(underwaterItem, 256);
         buffer.writeVarInt(underwaterExcludedBiomes.size());
         for (String biome : underwaterExcludedBiomes) buffer.writeUtf(biome, 256);
+        buffer.writeBoolean(shallowUnderwater);
     }
 
     private static List<String> readBiomes(RegistryFriendlyByteBuf buffer) {
