@@ -13,7 +13,9 @@ import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.client.ClientCommandHandler;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -41,6 +43,15 @@ final class AutoTorchForgeClient {
     }
 
     static void initialize() { new AutoTorchForgeClient(); }
+
+    @SubscribeEvent public void onChat(ClientChatReceivedEvent event) {
+        if (event.getType() != 2 || event.getMessage() == null) return;
+        // 1.11.2 的 setOverlayMessage(ITextComponent, boolean) 会先转成无格式文本，进度条颜色会丢；
+        // 改用带样式码的文本走 String 重载，显示位置和其他版本一致。
+        ITextComponent message = event.getMessage();
+        event.setCanceled(true);
+        Minecraft.getMinecraft().ingameGUI.setOverlayMessage(message.getFormattedText(), false);
+    }
 
     @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {

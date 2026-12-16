@@ -676,7 +676,7 @@ public final class LightingScreen extends Screen {
                     ClientConfig.stringValue(ConfigDefinitions.TASK_DEFAULT_PLACEMENT_ITEM),
                     ClientConfig.intValue(ConfigDefinitions.TASK_PROGRESS_INTERVAL),
                     SelectionState.exclusions(), ClientConfig.preventsSlimes(), ClientConfig.slimePreventionItemId(),
-                    ClientConfig.lightsUnderwater(), ClientConfig.underwaterItemId(), ClientConfig.underwaterExcludedBiomes()
+                    ClientConfig.lightsUnderwater(), ClientConfig.underwaterItemId(), ClientConfig.underwaterExcludedBiomes(), ClientConfig.shallowUnderwater()
             ));
             onClose();
         } catch (IllegalArgumentException exception) {
