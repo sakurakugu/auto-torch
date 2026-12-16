@@ -20,7 +20,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -30,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import com.sakurakugu.autotorch.network.PlatformNetworking;
 
 /** 自动照明的参数界面，负责选区管理、客户端校验和任务提交。 */
-public final class LightingScreen extends Screen {
+public final class LightingScreen extends LegacyScreen {
     private static final int CONTENT_HEIGHT = 350;
     private static final int VIEWPORT_MARGIN = 4;
     private static final int SCROLLBAR_WIDTH = 6;
@@ -260,6 +259,7 @@ public final class LightingScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        LegacyEditBoxTicker.tick(this);
         updateTaskButtonAvailability();
         refreshSelectionToolIcon();
     }
