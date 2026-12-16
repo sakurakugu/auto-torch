@@ -47,7 +47,7 @@ final class BiomeSelectionScreen extends Screen {
     private final Screen parent;
     private final Consumer<String> changed;
     private final Set<String> excluded;
-    /** 默认排除的全部海洋群系，用于判断海洋快捷按钮是否应点亮。 */
+    /** 默认排除的全部海洋群系，用于计算海洋快捷按钮的三态。 */
     private static final List<String> ALL_OCEANS = UnderwaterLightingRules.parseExcludedBiomes(
             UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES);
     private final List<ResourceLocation> biomes = new ArrayList<>();
@@ -75,9 +75,14 @@ final class BiomeSelectionScreen extends Screen {
         excluded = initial;
     }
 
-    /** 所有默认海洋群系都已被排除时，海洋快捷按钮显示为点亮状态。 */
-    private boolean allOceansExcluded() {
-        return excluded.containsAll(ALL_OCEANS);
+    /** 海洋快捷按钮的三态颜色：不选灰、半选蓝、全选白。 */
+    private int oceanButtonColor() {
+        int selected = 0;
+        for (String biome : ALL_OCEANS) {
+            if (excluded.contains(biome)) selected++;
+        }
+        if (selected == 0) return 0xFF9A9A9A;
+        return selected == ALL_OCEANS.size() ? 0xFFFFFFFF : 0xFF70A0FF;
     }
 
     @Override
@@ -108,16 +113,19 @@ final class BiomeSelectionScreen extends Screen {
         addRenderableWidget(search);
         addRenderableWidget(new IconButton(8, 8, BUTTON_SIZE, BUTTON_SIZE, PixelGlyph.BACK,
                 Component.translatable("screen.autotorch.back"), button -> onClose()));
-        // 快捷操作挪到右上角：仅排除海洋、清空排除。
+        // 快捷操作挪到右上角：切换全部海洋、清空排除。
         IconButton oceanButton = new IconButton(width - 8 - BUTTON_SIZE * 2 - ACTION_GAP, 8, BUTTON_SIZE, BUTTON_SIZE,
                 PixelGlyph.WATER, Component.translatable("screen.autotorch.biome_picker_oceans"), button -> {
-            excluded.clear();
-            excluded.addAll(UnderwaterLightingRules.parseExcludedBiomes(UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES));
+            if (excluded.containsAll(ALL_OCEANS)) {
+                excluded.removeAll(ALL_OCEANS);
+            } else {
+                excluded.addAll(ALL_OCEANS);
+            }
             status = Component.empty();
             publish();
             refreshPage();
         });
-        oceanButton.setGlyphColor(() -> allOceansExcluded() ? 0xFFFFFFFF : 0xFF9A9A9A);
+        oceanButton.setGlyphColor(() -> oceanButtonColor());
         addRenderableWidget(oceanButton);
         addRenderableWidget(new IconButton(width - 8 - BUTTON_SIZE, 8, BUTTON_SIZE, BUTTON_SIZE,
                 PixelGlyph.RESET, Component.translatable("screen.autotorch.biome_picker_clear"), button -> {
