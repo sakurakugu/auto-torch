@@ -38,6 +38,8 @@ final class BiomeSelectionScreen extends Screen {
     private static final int GRID_TOP = 58;
     /** 右上角操作按钮与底部翻页按钮的尺寸。 */
     private static final int BUTTON_SIZE = 20;
+    /** 右上角快捷操作按钮之间的间距，与屏幕边缘的 8 像素留白一致。 */
+    private static final int ACTION_GAP = 8;
     private static final int MARKED_COLOR = 0xFF70A0FF;
     /** 选中格子的底色，取自双端点滑动条的选中区间。 */
     private static final int MARKED_FILL = 0x803A5F8A;
@@ -102,7 +104,7 @@ final class BiomeSelectionScreen extends Screen {
         addButton(new IconButton(8, 8, BUTTON_SIZE, BUTTON_SIZE, PixelGlyph.BACK,
                 new TranslatableComponent("screen.autotorch.back"), button -> onClose()));
         // 快捷操作挪到右上角：仅排除海洋、清空排除。
-        addButton(new IconButton(width - 8 - BUTTON_SIZE * 2, 8, BUTTON_SIZE, BUTTON_SIZE,
+        addButton(new IconButton(width - 8 - BUTTON_SIZE * 2 - ACTION_GAP, 8, BUTTON_SIZE, BUTTON_SIZE,
                 PixelGlyph.WATER, new TranslatableComponent("screen.autotorch.biome_picker_oceans"), button -> {
             excluded.clear();
             excluded.addAll(UnderwaterLightingRules.parseExcludedBiomes(UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES));
