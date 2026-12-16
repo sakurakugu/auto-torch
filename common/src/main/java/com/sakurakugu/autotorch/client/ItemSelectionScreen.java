@@ -1,5 +1,6 @@
 package com.sakurakugu.autotorch.client;
 
+import com.sakurakugu.autotorch.client.ui.ItemIconRenderer;
 import com.sakurakugu.autotorch.client.ui.LegacyWidgetSprites;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -344,7 +345,7 @@ final class ItemSelectionScreen extends Screen {
                     (isHovered() || isFocused()) ? 0xFF666666 : 0xFF303030);
             LegacyWidgetSprites.outline(x, y, getWidth() - 1, height - 1, open ? 0xFF70A0FF : 0xFF888888);
             ItemStack icon = groups.get(groupIndex).icon();
-            Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(icon, x + 3, y + 2);
+            ItemIconRenderer.render(icon, x + 3, y + 2);
             String name = font.substrByWidth(groups.get(groupIndex).name().getString(), getWidth() - 30);
             font.draw(name, x + 23, y + 6, 0xFFE0E0E0);
             font.draw(open ? "▲" : "▼", (x + getWidth()) - 12, y + 7, 0xFFE0E0E0);
@@ -451,7 +452,7 @@ final class ItemSelectionScreen extends Screen {
                         if (index >= groups.size()) break;
                         int rowY = y + 1 + row * POPUP_ROW_HEIGHT;
                         int color = index == groupIndex ? 0xFF70A0FF : 0xFFE0E0E0;
-                        Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(
+                        ItemIconRenderer.render(
                                 groups.get(index).icon(), x + 2, rowY + 1);
                         String name = font.substrByWidth(groups.get(index).name().getString(), width - 28);
                         font.draw(name, x + 21, rowY + 4, color);
@@ -531,7 +532,7 @@ final class ItemSelectionScreen extends Screen {
             fill(x, y, (x + getWidth()) - 1, (y + height) - 1,
                     (isHovered() || isFocused()) ? 0xFF666666 : 0xFF303030);
             LegacyWidgetSprites.outline(x, y, getWidth() - 1, height - 1, current ? 0xFF70A0FF : 0xFF888888);
-            Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x + 3, y + 3);
+            ItemIconRenderer.render(stack, x + 3, y + 3);
         }
     }
 }
