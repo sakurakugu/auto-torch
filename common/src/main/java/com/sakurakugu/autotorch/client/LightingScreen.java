@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import com.sakurakugu.autotorch.network.PlatformNetworking;
 
 /** 自动照明的参数界面，负责选区管理、客户端校验和任务提交。 */
-public final class LightingScreen extends Screen {
+public final class LightingScreen extends LegacyScreen {
     private static final int CONTENT_HEIGHT = 350;
     private static final int VIEWPORT_MARGIN = 4;
     private static final int SCROLLBAR_WIDTH = 6;

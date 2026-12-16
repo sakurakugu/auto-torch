@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** 按功能分页编辑客户端配置；值格式与客户端命令保持一致。 */
-public final class ClientConfigScreen extends Screen {
+public final class ClientConfigScreen extends LegacyScreen {
     private static final int ROW_HEIGHT = 32;
     private static final int ROW_ICON_SIZE = 16;
     private static final int ROW_ICON_GAP = 4;

@@ -25,7 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** 只读的创造物品选择器：复用创造分类，点击后仅回填 ID，不改变玩家背包。 */
-final class ItemSelectionScreen extends Screen {
+final class ItemSelectionScreen extends LegacyScreen {
     private static final int CELL_SIZE = 22;
     /** 中间分类下拉按钮的最小宽度。 */
     private static final int DROPDOWN_WIDTH = 92;

@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  * 每次切换都把结果直接回填到外面的配置输入框，保存沿用配置页自己的保存按钮；
  * 布局、底色和翻页方式沿用物品选择页与滑动条。
  */
-final class BiomeSelectionScreen extends Screen {
+final class BiomeSelectionScreen extends LegacyScreen {
     private static final ResourceLocation SLIDER = ResourceLocation.tryParse("widget/slider");
     private static final ResourceLocation SLIDER_HIGHLIGHTED = ResourceLocation.tryParse("widget/slider_highlighted");
     private static final int CELL_WIDTH = 160;
