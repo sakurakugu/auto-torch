@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 
 /** 光照显示中不常用选项的独立设置界面。 */
-public final class LightOverlaySettingsScreen extends Screen {
+public final class LightOverlaySettingsScreen extends LegacyScreen {
     private final Screen parent;
     private Button numberRotationButton;
 

@@ -19,14 +19,13 @@ import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
  * 管理员编辑服务端配置的界面。
  * 界面只发送修改请求，实际校验与写盘由服务端完成，成功后再同步最新值回来。
  */
-public final class ServerConfigScreen extends Screen {
+public final class ServerConfigScreen extends LegacyScreen {
     private static final int ROW_HEIGHT = 32;
     private static final int ROW_ICON_SIZE = 16;
     private static final int ROW_ICON_GAP = 4;
@@ -149,6 +148,7 @@ public final class ServerConfigScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        LegacyEditBoxTicker.tick(this);
         ServerConfigResultPayload result = pendingResult;
         if (result != null) {
             pendingResult = null;
