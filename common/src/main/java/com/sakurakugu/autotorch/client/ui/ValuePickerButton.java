@@ -40,7 +40,7 @@ public final class ValuePickerButton extends Button {
             ItemStack stack = id == null ? ItemStack.EMPTY
                     : java.util.Optional.ofNullable(ForgeRegistries.ITEMS.getValue(id)).map(item -> new ItemStack(item)).orElse(ItemStack.EMPTY);
             if (!stack.isEmpty()) {
-                Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(stack, xPosition + 2, yPosition + 2);
+                ItemIconRenderer.render(stack, xPosition + 2, yPosition + 2);
                 return;
             }
             PixelGlyph.PENCIL.drawCentered(xPosition, yPosition, getWidth(), height, 0xFFFFFFFF);

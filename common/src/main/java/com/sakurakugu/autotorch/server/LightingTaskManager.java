@@ -115,7 +115,7 @@ public final class LightingTaskManager {
         net.minecraft.item.ItemBlock underwaterItem = resolveBlockItem(payload.underwaterItem());
         if (payload.lightUnderwater() && (underwaterItem == null
                 || !com.sakurakugu.autotorch.UnderwaterLightingRules.supports(underwaterItem))) {
-            sendSystemMessage(player, new TextComponentTranslation("message.autotorch.invalid_underwater_material"));
+            sendSystemMessage(player, new TextComponentTranslation("message.autotorch.invalid_underwater_material.1.14.4-1.8.9"));
             return;
         }
         if (payload.underwaterExcludedBiomes().size() > com.sakurakugu.autotorch.UnderwaterLightingRules.MAX_EXCLUDED_BIOMES
