@@ -1,5 +1,6 @@
 {
   "config.autotorch.lightingTaskDefaults.lightUnderwater": "水下补光\n第4轮处理选区内的暗水域；共用亮度、天空光、排除区、数量上限及消耗规则",
+  "config.autotorch.lightingTaskDefaults.shallowUnderwater": "一格深的浅水补光\n默认关闭；开启后，下方没有水的一格深浅水也会放置水下光源",
   "config.autotorch.lightingTaskDefaults.underwaterItem": "水下光源\n选择海晶灯、萤石等发光完整方块，优先贴边放置",
   "config.autotorch.lightingTaskDefaults.underwaterExcludedBiomes": "水下排除群系\n逗号分隔的群系 ID，默认为全部原版海洋；空值表示不排除，可通过列表多选",
   "message.autotorch.invalid_underwater_material": "水下光源无效，请选择海晶灯、萤石等发光完整方块。",
