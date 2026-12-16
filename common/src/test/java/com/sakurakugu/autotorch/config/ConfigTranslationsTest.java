@@ -68,14 +68,21 @@ class ConfigTranslationsTest {
 
     @Test
     void configTranslationKeysMatchConfigDefinitions() {
-        Set<String> expected = allDefinitions().stream()
-                .map(ConfigDefinitions.Value::translationKey)
+        // 带版本后缀的配置翻译键是旧版本专用措辞，通用键作为其他版本的默认文案。
+        Set<String> definitionKeys = allDefinitions().stream()
+                .flatMap(value -> java.util.stream.Stream.of(value.translationKey(),
+                        "config.autotorch." + value.key()))
                 .collect(Collectors.toSet());
         for (String language : List.of(CHINESE, ENGLISH)) {
             Set<String> actual = load(language).keySet().stream()
                     .filter(key -> key.startsWith("config.autotorch."))
                     .collect(Collectors.toSet());
-            assertEquals(expected, actual, language);
+            assertTrue(actual.containsAll(definitionKeys), language);
+            for (String key : actual) {
+                if (definitionKeys.contains(key)) continue;
+                boolean versioned = definitionKeys.stream().anyMatch(base -> key.startsWith(base + "."));
+                assertTrue(versioned, language + " 多出配置翻译键：" + key);
+            }
         }
     }
 
