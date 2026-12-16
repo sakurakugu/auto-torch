@@ -121,7 +121,7 @@ public final class ConfigDefinitions {
             "一格深的浅水补光\n默认关闭；开启后，下方没有水的一格深浅水也会放置水下光源");
 
     public static final StringValue TASK_DEFAULT_UNDERWATER_ITEM = string("lightingTaskDefaults.underwaterItem", "minecraft:glowstone",
-            "水下光源\n默认使用荧石；可选择本版本中可在水下放置的发光完整方块，优先贴边放置");
+            "水下光源\n选择完整发光方块，优先贴边放置");
     public static final StringValue TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES = string("lightingTaskDefaults.underwaterExcludedBiomes",
             com.sakurakugu.autotorch.UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES,
             "水下排除群系\n逗号分隔的群系 ID，默认为全部原版海洋；空值表示不排除，可通过列表多选");
@@ -278,6 +278,10 @@ public final class ConfigDefinitions {
         return string(key, defaultValue, comment + "\n格式为 6 位十六进制 RGB");
     }
 
+    /** 旧版本措辞不同的配置项在通用翻译键后追加版本后缀，具体文案由语言文件提供。 */
+    private static final java.util.Map<String, String> VERSIONED_TRANSLATION_SUFFIXES =
+            java.util.Collections.singletonMap("lightingTaskDefaults.underwaterItem", ".1.14.4-1.7.10");
+
     public interface Value {
         String key();
 
@@ -286,7 +290,7 @@ public final class ConfigDefinitions {
 
         /** 界面显示用的语言键；对应语言的文本同样以首行作标签、其余行作提示。 */
         default String translationKey() {
-            return "config.autotorch." + key();
+            return "config.autotorch." + key() + VERSIONED_TRANSLATION_SUFFIXES.getOrDefault(key(), "");
         }
 
         /**
