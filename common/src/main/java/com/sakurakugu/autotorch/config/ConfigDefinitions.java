@@ -117,6 +117,9 @@ public final class ConfigDefinitions {
             "史莱姆防生成材料\n按方块放置状态的生成条件和碰撞自动筛选，支持符合条件的模组方块；与照明共用数量上限及物品消耗规则");
     public static final BooleanValue TASK_DEFAULT_LIGHT_UNDERWATER = bool("lightingTaskDefaults.lightUnderwater", true,
             "水下补光\n第4轮处理选区内的暗水域；共用亮度、天空光、排除区、数量上限及消耗规则");
+    public static final BooleanValue TASK_DEFAULT_SHALLOW_UNDERWATER = bool("lightingTaskDefaults.shallowUnderwater", false,
+            "一格深的浅水补光\n默认关闭；开启后，下方没有水的一格深浅水也会放置水下光源");
+
     public static final StringValue TASK_DEFAULT_UNDERWATER_ITEM = string("lightingTaskDefaults.underwaterItem", "minecraft:sea_lantern",
             "水下光源\n选择海晶灯、萤石等完整发光方块，优先贴边放置");
     public static final StringValue TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES = string("lightingTaskDefaults.underwaterExcludedBiomes",
@@ -181,7 +184,7 @@ public final class ConfigDefinitions {
             TASK_DEFAULT_CREATIVE_CONSUMES_TORCHES, TASK_DEFAULT_SURVIVAL_CONSUMES_TORCHES,
             TASK_PROGRESS_INTERVAL, TASK_DEFAULT_PLACEMENT_ITEM,
             TASK_DEFAULT_PREVENT_SLIMES, TASK_DEFAULT_SLIME_PREVENTION_ITEM,
-            TASK_DEFAULT_LIGHT_UNDERWATER, TASK_DEFAULT_UNDERWATER_ITEM, TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES
+            TASK_DEFAULT_LIGHT_UNDERWATER, TASK_DEFAULT_SHALLOW_UNDERWATER, TASK_DEFAULT_UNDERWATER_ITEM, TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES
     );
 
     public static final List<Value> SERVER = java.util.Arrays.asList(
