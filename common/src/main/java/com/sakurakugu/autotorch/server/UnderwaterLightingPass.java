@@ -1,6 +1,9 @@
 package com.sakurakugu.autotorch.server;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import com.sakurakugu.autotorch.UnderwaterLightingRules;
@@ -34,6 +37,9 @@ final class UnderwaterLightingPass {
     private final int threshold;
     private final boolean undergroundOnly;
     private final boolean consume;
+    private final boolean shallowUnderwater;
+    private final int minimumSpacing;
+    private final Map<Long, List<BlockPos>> placedLights = new HashMap<>();
     private long scanned;
     private int placed;
     private int skippedUnloaded;
@@ -41,7 +47,7 @@ final class UnderwaterLightingPass {
 
     UnderwaterLightingPass(WorldServer level, AreaZone selection, BlockPos min, BlockPos max,
             AreaZoneIndex exclusions, ItemBlock item, List<String> excludedBiomes,
-            int threshold, boolean undergroundOnly, boolean consume) {
+            int threshold, boolean undergroundOnly, boolean consume, boolean shallowUnderwater, int minimumSpacing) {
         this.level = level;
         this.selection = selection;
         this.min = min;
@@ -55,6 +61,8 @@ final class UnderwaterLightingPass {
         this.threshold = threshold;
         this.undergroundOnly = undergroundOnly;
         this.consume = consume;
+        this.shallowUnderwater = shallowUnderwater;
+        this.minimumSpacing = Math.max(1, minimumSpacing);
     }
 
     Result tick(EntityPlayerMP player, int scanBudget, int placeBudget) {
@@ -69,9 +77,11 @@ final class UnderwaterLightingPass {
                 skippedUnloaded++;
                 continue;
             }
-            if (!water(pos) || !water(pos.down()) || excludedBiome(pos)
+            // 一格深的浅水没有“下方仍是水”的暗点；只对这层浅水放开，避免深水底层重复扫描导致加密放置。
+            if (!water(pos) || (!water(pos.down()) && (!shallowUnderwater || water(pos.up()))) || excludedBiome(pos)
                     || level.getLightFor(EnumSkyBlock.BLOCK, pos) > threshold
                     || undergroundOnly && level.getLightFor(EnumSkyBlock.SKY, pos) > 0) continue;
+            if (!farEnoughFromLights(pos)) continue;
             scans += PLACEMENT_SEARCH_SCAN_COST;
             BlockPos placement = findPlacement(player, pos);
             if (placement == null) {
@@ -85,6 +95,7 @@ final class UnderwaterLightingPass {
                 player.inventory.decrStackSize(slot, 1);
                 player.inventory.markDirty();
             }
+            rememberLight(placement);
             placed++;
             return new Result(scans, 1, false);
         }
@@ -115,6 +126,7 @@ final class UnderwaterLightingPass {
                             || undergroundOnly && level.getLightFor(EnumSkyBlock.SKY, candidate) > 0) continue;
                     if (!item.getBlock().canPlaceBlockAt(level, candidate)
                             || !level.checkNoEntityCollision(item.getBlock().getCollisionBoundingBox(level, candidate, state))) continue;
+                    if (!farEnoughFromLights(candidate)) continue;
                     int distance = Math.abs(offsetX) + Math.abs(offsetY) + Math.abs(offsetZ);
                     int rank = ((level.isAirBlock(candidate.up()) ? 4 : 0) + (touchesBoundary(candidate) ? 0 : 1)) * 5 + distance;
                     if (rank < bestRank) {
@@ -126,6 +138,42 @@ final class UnderwaterLightingPass {
             }
         }
         return best;
+    }
+
+    /** 旧版水每格衰减 3 级方块光，按任务配置的间距约束水下灯，避免灯与灯挨得过近。 */
+    private boolean farEnoughFromLights(BlockPos pos) {
+        if (minimumSpacing <= 1) return true;
+        int cellX = Math.floorDiv(pos.getX(), minimumSpacing);
+        int cellY = Math.floorDiv(pos.getY(), minimumSpacing);
+        int cellZ = Math.floorDiv(pos.getZ(), minimumSpacing);
+        long minimumSquared = (long) minimumSpacing * minimumSpacing;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    List<BlockPos> nearby = placedLights.get(cellKey(cellX + dx, cellY + dy, cellZ + dz));
+                    if (nearby == null) continue;
+                    for (BlockPos other : nearby) {
+                        long x = (long) other.getX() - pos.getX();
+                        long y = (long) other.getY() - pos.getY();
+                        long z = (long) other.getZ() - pos.getZ();
+                        if (x * x + y * y + z * z < minimumSquared) return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private void rememberLight(BlockPos pos) {
+        if (minimumSpacing <= 1) return;
+        int cellX = Math.floorDiv(pos.getX(), minimumSpacing);
+        int cellY = Math.floorDiv(pos.getY(), minimumSpacing);
+        int cellZ = Math.floorDiv(pos.getZ(), minimumSpacing);
+        placedLights.computeIfAbsent(cellKey(cellX, cellY, cellZ), ignored -> new ArrayList<>()).add(pos);
+    }
+
+    private static long cellKey(int x, int y, int z) {
+        return new BlockPos(x, y, z).toLong();
     }
 
     private boolean touchesBoundary(BlockPos pos) {

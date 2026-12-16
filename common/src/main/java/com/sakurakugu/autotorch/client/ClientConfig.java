@@ -182,6 +182,7 @@ public final class ClientConfig {
     public static boolean showsSlimeChunkBoundaries() { return bool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES); }
     public static void setShowsSlimeChunkBoundaries(boolean value) { setBool(LIGHT_OVERLAY_SLIME_CHUNK_BOUNDARIES, value); }
     public static boolean lightsUnderwater() { return bool(TASK_DEFAULT_LIGHT_UNDERWATER); }
+    public static boolean shallowUnderwater() { return bool(TASK_DEFAULT_SHALLOW_UNDERWATER); }
     public static String underwaterItemId() { return string(TASK_DEFAULT_UNDERWATER_ITEM); }
     public static java.util.List<String> underwaterExcludedBiomes() {
         return com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(string(TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES));

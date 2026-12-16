@@ -17,6 +17,8 @@ import net.minecraft.util.ChatComponentTranslation;
 import com.sakurakugu.autotorch.LegacyBiomeIds;
 
 final class BiomeSelectionScreen extends Screen {
+    /** 右上角快捷操作按钮之间的间距，与屏幕边缘的 8 像素留白一致。 */
+    private static final int ACTION_GAP = 8;
     private final Screen parent;
     private final Consumer<String> changed;
     private final Set<String> excluded;
@@ -69,7 +71,7 @@ final class BiomeSelectionScreen extends Screen {
         addButton(search);
         addButton(new IconButton(8, 8, 20, 20, PixelGlyph.BACK,
                 new ChatComponentTranslation("screen.autotorch.back"), button -> onClose()));
-        addButton(new IconButton(width - 48, 8, 20, 20, PixelGlyph.WATER,
+        addButton(new IconButton(width - 48 - ACTION_GAP, 8, 20, 20, PixelGlyph.WATER,
                 new ChatComponentTranslation("screen.autotorch.biome_picker_oceans"), button -> {
             excluded.clear();
             excluded.addAll(UnderwaterLightingRules.parseExcludedBiomes(UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES));
