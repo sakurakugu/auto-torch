@@ -1,5 +1,6 @@
 package com.sakurakugu.autotorch.client;
 
+import com.sakurakugu.autotorch.client.ui.ItemIconRenderer;
 import com.sakurakugu.autotorch.client.ui.LegacyWidgetSprites;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -334,7 +335,7 @@ final class ItemSelectionScreen extends Screen {
             LegacyWidgetSprites.outline(xPosition, yPosition, getWidth() - 1, height - 1, open ? 0xFF70A0FF : 0xFF888888);
             ItemStack icon = groups.get(groupIndex).icon();
             // 1.8.9 的物品渲染器是 getRenderItem() 返回的 RenderItem。
-            Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(icon, xPosition + 3, yPosition + 2);
+            ItemIconRenderer.render(icon, xPosition + 3, yPosition + 2);
             String name = font.trimStringToWidth(groups.get(groupIndex).name().getFormattedText(), getWidth() - 30);
             font.drawString(name, xPosition + 23, yPosition + 6, 0xFFE0E0E0);
             font.drawString(open ? "▲" : "▼", (xPosition + getWidth()) - 12, yPosition + 7, 0xFFE0E0E0);
@@ -441,7 +442,7 @@ final class ItemSelectionScreen extends Screen {
                         if (index >= groups.size()) break;
                         int rowY = y + 1 + row * POPUP_ROW_HEIGHT;
                         int color = index == groupIndex ? 0xFF70A0FF : 0xFFE0E0E0;
-                        Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(
+                        ItemIconRenderer.render(
                                 groups.get(index).icon(), x + 2, rowY + 1);
                         String name = font.trimStringToWidth(groups.get(index).name().getFormattedText(), width - 28);
                         font.drawString(name, x + 21, rowY + 4, color);
@@ -523,7 +524,7 @@ final class ItemSelectionScreen extends Screen {
             fill(xPosition, yPosition, (xPosition + getWidth()) - 1, (yPosition + height) - 1,
                     (isHovered() || isFocused()) ? 0xFF666666 : 0xFF303030);
             LegacyWidgetSprites.outline(xPosition, yPosition, getWidth() - 1, height - 1, current ? 0xFF70A0FF : 0xFF888888);
-            Minecraft.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI(stack, xPosition + 3, yPosition + 3);
+            ItemIconRenderer.render(stack, xPosition + 3, yPosition + 3);
         }
     }
 }
