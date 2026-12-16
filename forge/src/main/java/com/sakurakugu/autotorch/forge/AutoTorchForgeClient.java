@@ -53,7 +53,8 @@ final class AutoTorchForgeClient {
     private BlockPos selectionClickPos;
 
     private AutoTorchForgeClient(FMLJavaModLoadingContext context) {
-        ClientConfig.install(ForgeConfigs.CLIENT);
+        // Forge 配置在注册后才加载，首次快照要用加载事件刷新，否则会一直读到默认值。
+        ClientConfig.installDeferred(ForgeConfigs.CLIENT);
         LightOverlayRenderer.setDrownedMarkerVisibility((level, camera, marker) -> {
             Minecraft minecraft = Minecraft.getInstance();
             return minecraft.player != null
@@ -62,6 +63,8 @@ final class AutoTorchForgeClient {
         PlatformNetworking.installSender(ForgeNetworking::sendToServer);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ForgeConfigs.CLIENT.spec());
 
+        context.getModEventBus().addListener(this::onConfigLoading);
+        context.getModEventBus().addListener(this::onConfigReloading);
         context.getModEventBus().addListener(this::registerKeys);
         MinecraftForge.EVENT_BUS.addListener(this::onClientChat);
         MinecraftForge.EVENT_BUS.addListener(this::onRender);
@@ -72,6 +75,14 @@ final class AutoTorchForgeClient {
 
     static void initialize(FMLJavaModLoadingContext context) {
         new AutoTorchForgeClient(context);
+    }
+
+    private void onConfigLoading(ModConfig.Loading event) { updateConfig(event.getConfig()); }
+    private void onConfigReloading(ModConfig.Reloading event) { updateConfig(event.getConfig()); }
+    private void updateConfig(ModConfig config) {
+        if (config.getSpec() == ForgeConfigs.CLIENT.spec()) {
+            ClientConfig.reload();
+        }
     }
 
     private void registerKeys(FMLClientSetupEvent event) {

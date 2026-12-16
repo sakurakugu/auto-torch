@@ -39,6 +39,7 @@ final class UnderwaterLightingPass {
     private final int threshold;
     private final boolean undergroundOnly;
     private final boolean consume;
+    private final boolean shallowUnderwater;
     private long scanned;
     private int placed;
     private int skippedUnloaded;
@@ -46,7 +47,7 @@ final class UnderwaterLightingPass {
 
     UnderwaterLightingPass(ServerLevel level, AreaZone selection, BlockPos min, BlockPos max,
             AreaZoneIndex exclusions, BlockItem item, List<String> excludedBiomes,
-            int threshold, boolean undergroundOnly, boolean consume) {
+            int threshold, boolean undergroundOnly, boolean consume, boolean shallowUnderwater) {
         this.level = level;
         this.selection = selection;
         this.min = min.immutable();
@@ -60,6 +61,7 @@ final class UnderwaterLightingPass {
         this.threshold = threshold;
         this.undergroundOnly = undergroundOnly;
         this.consume = consume;
+        this.shallowUnderwater = shallowUnderwater;
     }
 
     Result tick(ServerPlayer player, int scanBudget, int placeBudget) {
@@ -74,7 +76,8 @@ final class UnderwaterLightingPass {
                 skippedUnloaded++;
                 continue;
             }
-            if (!water(pos) || !water(pos.below()) || excludedBiome(pos)
+            // 一格深的浅水没有“下方仍是水”的暗点；只对这层浅水放开，避免深水底层重复扫描导致加密放置。
+            if (!water(pos) || (!water(pos.below()) && (!shallowUnderwater || water(pos.above()))) || excludedBiome(pos)
                     || level.getBrightness(LightLayer.BLOCK, pos) > threshold
                     || undergroundOnly && level.getBrightness(LightLayer.SKY, pos) > 0) continue;
             scans += PLACEMENT_SEARCH_SCAN_COST;
@@ -107,7 +110,8 @@ final class UnderwaterLightingPass {
         Placement best = null;
         int bestRank = Integer.MAX_VALUE;
         for (BlockPos raw : BlockPos.withinManhattan(darkPos, 4, 4, 4)) {
-            if (raw.distManhattan(darkPos) > 4) break;
+            // 可变坐标读取父类字段时距离可能失真，先用不可变坐标计算曼哈顿距离。
+            if (raw.immutable().distManhattan(darkPos) > 4) break;
             // 水面位置优先下沉一格，让照明方块完全没入水中，避免露出水面。
             BlockPos candidate = UnderwaterLightingRules.submergedPlacement(raw.immutable(),
                     this::water, pos -> level.getBlockState(pos).isAir());
