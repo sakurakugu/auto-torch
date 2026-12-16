@@ -42,7 +42,6 @@ final class UnderwaterLightingPass {
     private long scanned;
     private int placed;
     private int skippedUnloaded;
-    private int unsupported;
 
     UnderwaterLightingPass(ServerLevel level, AreaZone selection, BlockPos min, BlockPos max,
             AreaZoneIndex exclusions, BlockItem item, List<String> excludedBiomes,
@@ -82,7 +81,6 @@ final class UnderwaterLightingPass {
             scans += PLACEMENT_SEARCH_SCAN_COST;
             Placement placement = findPlacement(player, pos);
             if (placement == null) {
-                unsupported++;
                 continue;
             }
             if (consume && !hasItem(player)) {
@@ -179,7 +177,7 @@ final class UnderwaterLightingPass {
 
     void report(ServerPlayer player) {
         player.sendSystemMessage(Component.translatable("message.autotorch.underwater_summary",
-                placed, itemName(), skippedUnloaded, unsupported, excludedBiomes.size()));
+                placed, itemName(), skippedUnloaded, excludedBiomes.size()));
     }
 
     private record Placement(BlockPos pos, BlockState state) { }
