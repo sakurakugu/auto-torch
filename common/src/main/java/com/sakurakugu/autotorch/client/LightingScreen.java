@@ -1,5 +1,6 @@
 package com.sakurakugu.autotorch.client;
 
+import com.sakurakugu.autotorch.client.ui.ItemIconRenderer;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -1100,7 +1101,7 @@ public final class LightingScreen extends Screen {
             ResourceLocation sprite = !active ? BUTTON_DISABLED : (isHovered() || isFocused()) ? BUTTON_HIGHLIGHTED : BUTTON;
             LegacyWidgetSprites.blit(sprite, x, y, getWidth(), height);
             if (!toolStack.isEmpty()) {
-                Minecraft.getInstance().getItemRenderer().renderItemAndEffectIntoGUI(toolStack, x + 4, y + 2);
+                ItemIconRenderer.render(toolStack, x + 4, y + 2);
             }
             // 图标右侧文字左对齐，避免文字位置随开关状态变化而漂移。
             int textLeft = x + 22;
