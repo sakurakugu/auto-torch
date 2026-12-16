@@ -154,6 +154,7 @@ public final class ClientConfig {
     public static boolean preventsSlimes() { return bool(TASK_DEFAULT_PREVENT_SLIMES); }
     public static String slimePreventionItemId() { return string(TASK_DEFAULT_SLIME_PREVENTION_ITEM); }
     public static boolean lightsUnderwater() { return bool(TASK_DEFAULT_LIGHT_UNDERWATER); }
+    public static boolean shallowUnderwater() { return bool(TASK_DEFAULT_SHALLOW_UNDERWATER); }
     public static String underwaterItemId() { return string(TASK_DEFAULT_UNDERWATER_ITEM); }
     public static List<String> underwaterExcludedBiomes() {
         return com.sakurakugu.autotorch.UnderwaterLightingRules.parseExcludedBiomes(string(TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES));
