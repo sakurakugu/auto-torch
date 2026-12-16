@@ -49,6 +49,9 @@ final class BiomeSelectionScreen extends Screen {
     private final Screen parent;
     private final Consumer<String> changed;
     private final Set<String> excluded;
+    /** 默认排除的全部海洋群系，用于判断海洋快捷按钮是否应点亮。 */
+    private static final List<String> ALL_OCEANS = UnderwaterLightingRules.parseExcludedBiomes(
+            UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES);
     private final List<ResourceLocation> biomes = new ArrayList<>();
     private final List<BiomeButton> cells = new ArrayList<>();
     /** 当前搜索词下的匹配结果，每次刷新缓存，避免每帧重复查找翻译。 */
@@ -72,6 +75,11 @@ final class BiomeSelectionScreen extends Screen {
             initial = new LinkedHashSet<>(ClientConfig.underwaterExcludedBiomes());
         }
         excluded = initial;
+    }
+
+    /** 所有默认海洋群系都已被排除时，海洋快捷按钮显示为点亮状态。 */
+    private boolean allOceansExcluded() {
+        return excluded.containsAll(ALL_OCEANS);
     }
 
     @Override
@@ -104,14 +112,16 @@ final class BiomeSelectionScreen extends Screen {
         addButton(new IconButton(8, 8, BUTTON_SIZE, BUTTON_SIZE, PixelGlyph.BACK,
                 new TranslatableComponent("screen.autotorch.back"), button -> onClose()));
         // 快捷操作挪到右上角：仅排除海洋、清空排除。
-        addButton(new IconButton(width - 8 - BUTTON_SIZE * 2 - ACTION_GAP, 8, BUTTON_SIZE, BUTTON_SIZE,
+        IconButton oceanButton = new IconButton(width - 8 - BUTTON_SIZE * 2 - ACTION_GAP, 8, BUTTON_SIZE, BUTTON_SIZE,
                 PixelGlyph.WATER, new TranslatableComponent("screen.autotorch.biome_picker_oceans"), button -> {
             excluded.clear();
             excluded.addAll(UnderwaterLightingRules.parseExcludedBiomes(UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES));
             status = new TextComponent("");
             publish();
             refreshPage();
-        }));
+        });
+        oceanButton.setGlyphColor(() -> allOceansExcluded() ? 0xFFFFFFFF : 0xFF9A9A9A);
+        addButton(oceanButton);
         addButton(new IconButton(width - 8 - BUTTON_SIZE, 8, BUTTON_SIZE, BUTTON_SIZE,
                 PixelGlyph.RESET, new TranslatableComponent("screen.autotorch.biome_picker_clear"), button -> {
             excluded.clear();
