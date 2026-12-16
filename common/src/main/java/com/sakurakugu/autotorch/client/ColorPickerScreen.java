@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * 颜色编辑器：饱和度/明度方块与色相条组成渐变图，十六进制输入与它们双向同步；
  * 确认前不写入配置。
  */
-final class ColorPickerScreen extends Screen {
+final class ColorPickerScreen extends LegacyScreen {
     /** 顶部颜色预览条的高度。 */
     private static final int PREVIEW_HEIGHT = 20;
     /** 右侧色相条的宽度。 */
@@ -183,6 +183,12 @@ final class ColorPickerScreen extends Screen {
             default -> { red = v; green = p; blue = q; }
         }
         return Math.round(red * 255) << 16 | Math.round(green * 255) << 8 | Math.round(blue * 255);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        LegacyEditBoxTicker.tick(this);
     }
 
     @Override
