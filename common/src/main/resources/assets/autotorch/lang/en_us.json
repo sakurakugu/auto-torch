@@ -4,7 +4,7 @@
   "config.autotorch.lightingTaskDefaults.underwaterItem": "Underwater light source\nDefaults to sea lanterns; choose a waterloggable or full-block light source, preferring boundaries",
   "config.autotorch.lightingTaskDefaults.underwaterExcludedBiomes": "Excluded underwater biomes\nComma-separated biome IDs; defaults to all vanilla oceans, empty excludes none; select multiple in the list",
   "message.autotorch.invalid_underwater_material": "Invalid underwater light source. Choose a sea lantern, glowstone or another underwater light source.",
-  "message.autotorch.underwater_summary": "Underwater lighting placed %s %s, skipped %s unloaded positions; no placement found near %s dark water positions.",
+  "message.autotorch.underwater_summary": "Underwater lighting placed %s %s, skipped %s unloaded positions; no placement found near %s dark water positions. %s biomes are blocked.",
   "command.autotorch.task_underwater_progress": "Underwater lighting placed %s %s.",
   "screen.autotorch.biome_picker_title": "Excluded underwater biomes",
   "screen.autotorch.biome_picker_hint": "Click an entry to toggle exclusion; save after returning",
