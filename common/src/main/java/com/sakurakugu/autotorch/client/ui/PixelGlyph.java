@@ -215,7 +215,7 @@ public enum PixelGlyph {
             graphics.fill(x + 7, y + 13, x + 9, y + 14, color);
         }
     },
-    WATER(16, 16) { // 海洋图标：球体与内部纹样，用于“仅排除海洋”快捷操作，宽高均 16。
+    WATER(16, 16) { // 海洋图标：球体与内部纹样，用于海洋快捷操作，宽高均 16。
         @Override
         protected void draw(GuiGraphicsExtractor graphics, int x, int y, int color) {
             graphics.fill(x + 2, y + 1, x + 5, y + 2, color);

@@ -12,7 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-/** 多档开关：未选档铺滑动条内部底色，选中档保持按钮原色，悬停档显示白框。 */
+/** 多档开关：未选档用镜像倒角的黑框表现凹陷，选中档保留按钮原色，悬停档显示白框。 */
 public final class SegmentedSwitchButton extends Button {
     private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
     private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
@@ -21,6 +21,14 @@ public final class SegmentedSwitchButton extends Button {
     private static final int HOVERED_OUTLINE = 0xFFFFFFFF;
     // 档位之间沿用之前的分隔线。
     private static final int SEPARATOR = 0x50000000;
+    // 未选档凹陷沿用原版凸起按钮的倒角位置，但翻转明暗：顶部/左侧以半透明阴影压暗，
+    // 底部/右侧以半透明灰色提亮；不铺底色，滑动条底图始终作为未选档的背景透出。
+    private static final int UNSELECTED_BORDER = 0xFF000000;
+    private static final int UNSELECTED_SHADOW = 0x6E0C0C0C;
+    private static final int UNSELECTED_HIGHLIGHT = 0x41505050;
+    private static final int UNSELECTED_CORNER = 0xFF2C2C2C;
+    private static final int UNSELECTED_CORNER_LIGHT = 0xFF303030;
+    private static final int UNSELECTED_CORNER_DARK = 0xFF2A2A2A;
 
     private final List<Component> labels;
     private final IntSupplier selectedIndex;
@@ -63,6 +71,37 @@ public final class SegmentedSwitchButton extends Button {
             }
             int separatorX = segment(index).left();
             graphics.fill(separatorX, getY() + 1, separatorX + 1, getBottom() - 1, SEPARATOR);
+        }
+
+        // 未选档按原版凸起按钮的倒角镜像成凹下样式：保留滑动条底图作背景，
+        // 顶部/左侧以半透明阴影压暗，底部两像素/右侧提亮，四角保留过渡色；
+        // 相邻未选档共用 1px 黑色边框，与选中档相邻时不重复画边。
+        for (int index = 0; index < labels.size(); index++) {
+            if (index == selected) continue;
+            Segment unselected = segment(index);
+            boolean ownLeftBorder = index == 0 || index - 1 != selected;
+            boolean ownRightBorder = index == labels.size() - 1;
+            int left = unselected.left();
+            int right = left + unselected.width();
+            int topY = getY();
+            int bottomY = getBottom();
+            int shadowX = left + (ownLeftBorder ? 1 : 0);
+            int highlightX = right - (ownRightBorder ? 2 : 1);
+            graphics.fill(shadowX, topY + 1, highlightX, topY + 2, UNSELECTED_SHADOW);
+            graphics.fill(shadowX, topY + 2, shadowX + 1, bottomY - 3, UNSELECTED_SHADOW);
+            graphics.fill(highlightX, topY + 2, highlightX + 1, bottomY - 1, UNSELECTED_HIGHLIGHT);
+            graphics.fill(shadowX + 1, bottomY - 3, highlightX + 1, bottomY - 1, UNSELECTED_HIGHLIGHT);
+            graphics.fill(highlightX, topY + 1, highlightX + 1, topY + 2, UNSELECTED_CORNER);
+            graphics.fill(shadowX, bottomY - 3, shadowX + 1, bottomY - 2, UNSELECTED_CORNER_LIGHT);
+            graphics.fill(shadowX, bottomY - 2, shadowX + 1, bottomY - 1, UNSELECTED_CORNER_DARK);
+            graphics.fill(left, topY, right, topY + 1, UNSELECTED_BORDER);
+            graphics.fill(left, bottomY - 1, right, bottomY, UNSELECTED_BORDER);
+            if (ownLeftBorder) {
+                graphics.fill(left, topY + 1, left + 1, bottomY - 1, UNSELECTED_BORDER);
+            }
+            if (ownRightBorder) {
+                graphics.fill(right - 1, topY + 1, right, bottomY - 1, UNSELECTED_BORDER);
+            }
         }
 
         // 选中档整块重绘原版按钮贴图，始终保持完整按钮样式。
