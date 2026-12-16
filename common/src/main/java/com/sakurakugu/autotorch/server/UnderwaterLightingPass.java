@@ -44,7 +44,6 @@ final class UnderwaterLightingPass {
     private long scanned;
     private int placed;
     private int skippedUnloaded;
-    private int unsupported;
 
     UnderwaterLightingPass(WorldServer level, AreaZone selection, BlockPos min, BlockPos max,
             AreaZoneIndex exclusions, ItemBlock item, List<String> excludedBiomes,
@@ -86,7 +85,6 @@ final class UnderwaterLightingPass {
             scans += PLACEMENT_SEARCH_SCAN_COST;
             BlockPos placement = findPlacement(player, pos);
             if (placement == null) {
-                unsupported++;
                 continue;
             }
             int slot = inventorySlot(player);
@@ -206,7 +204,7 @@ final class UnderwaterLightingPass {
     String itemName() { return new ItemStack(item).getDisplayName(); }
     void report(EntityPlayerMP player) {
         LightingTaskManager.sendSystemMessage(player, new ChatComponentTranslation("message.autotorch.underwater_summary",
-                placed, itemName(), skippedUnloaded, unsupported, excludedBiomes.size()), false);
+                placed, itemName(), skippedUnloaded, excludedBiomes.size()), false);
     }
 
     static final class Result {
