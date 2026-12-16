@@ -22,6 +22,9 @@ final class BiomeSelectionScreen extends Screen {
     private final Screen parent;
     private final Consumer<String> changed;
     private final Set<String> excluded;
+    /** 默认排除的全部海洋群系，用于判断海洋快捷按钮是否应点亮。 */
+    private static final List<String> ALL_OCEANS = UnderwaterLightingRules.parseExcludedBiomes(
+            UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES);
     private final java.util.Map<ResourceLocation, net.minecraft.world.biome.BiomeGenBase> availableBiomes = LegacyBiomeIds.all();
     private final List<ResourceLocation> biomes = new ArrayList<>();
     private final List<BiomeButton> cells = new ArrayList<>();
@@ -44,6 +47,11 @@ final class BiomeSelectionScreen extends Screen {
             initial = new LinkedHashSet<>(ClientConfig.underwaterExcludedBiomes());
         }
         excluded = initial;
+    }
+
+    /** 所有默认海洋群系都已被排除时，海洋快捷按钮显示为点亮状态。 */
+    private boolean allOceansExcluded() {
+        return excluded.containsAll(ALL_OCEANS);
     }
 
     @Override
@@ -71,14 +79,16 @@ final class BiomeSelectionScreen extends Screen {
         addButton(search);
         addButton(new IconButton(8, 8, 20, 20, PixelGlyph.BACK,
                 new ChatComponentTranslation("screen.autotorch.back"), button -> onClose()));
-        addButton(new IconButton(width - 48 - ACTION_GAP, 8, 20, 20, PixelGlyph.WATER,
+        IconButton oceanButton = new IconButton(width - 48 - ACTION_GAP, 8, 20, 20, PixelGlyph.WATER,
                 new ChatComponentTranslation("screen.autotorch.biome_picker_oceans"), button -> {
             excluded.clear();
             excluded.addAll(UnderwaterLightingRules.parseExcludedBiomes(UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES));
             status = "";
             publish();
             refreshPage();
-        }));
+        });
+        oceanButton.setGlyphColor(() -> allOceansExcluded() ? 0xFFFFFFFF : 0xFF9A9A9A);
+        addButton(oceanButton);
         addButton(new IconButton(width - 28, 8, 20, 20, PixelGlyph.RESET,
                 new ChatComponentTranslation("screen.autotorch.biome_picker_clear"), button -> {
             excluded.clear();
