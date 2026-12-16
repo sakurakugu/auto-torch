@@ -111,7 +111,7 @@ public final class LightingTaskManager {
         BlockItem slimeItem = resolveBlockItem(payload.slimePreventionItem());
         BlockItem underwaterItem = resolveBlockItem(payload.underwaterItem());
         if (payload.lightUnderwater() && (underwaterItem == null || !UnderwaterLightingRules.supports(underwaterItem))) {
-            player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.invalid_underwater_material"), false);
+            player.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("message.autotorch.invalid_underwater_material.1.15.2"), false);
             return;
         }
         if (payload.underwaterExcludedBiomes().size() > UnderwaterLightingRules.MAX_EXCLUDED_BIOMES

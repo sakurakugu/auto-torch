@@ -121,7 +121,7 @@ public final class ConfigDefinitions {
             "一格深的浅水补光\n默认关闭；开启后，下方没有水的一格深浅水也会放置水下光源");
 
     public static final StringValue TASK_DEFAULT_UNDERWATER_ITEM = string("lightingTaskDefaults.underwaterItem", "minecraft:sea_lantern",
-            "水下光源\n默认海晶灯，选择可含水的发光方块或完整发光方块，优先贴边放置");
+            "水下光源\n选择可含水的发光方块或完整发光方块，优先贴边放置");
     public static final StringValue TASK_DEFAULT_UNDERWATER_EXCLUDED_BIOMES = string("lightingTaskDefaults.underwaterExcludedBiomes",
             com.sakurakugu.autotorch.UnderwaterLightingRules.DEFAULT_EXCLUDED_BIOMES,
             "水下排除群系\n逗号分隔的群系 ID，默认为全部原版海洋；空值表示不排除，可通过列表多选");
