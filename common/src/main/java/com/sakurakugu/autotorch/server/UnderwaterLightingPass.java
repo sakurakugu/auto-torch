@@ -174,7 +174,7 @@ final class UnderwaterLightingPass {
 
     void report(ServerPlayer player) {
         player.displayClientMessage(new TranslatableComponent("message.autotorch.underwater_summary",
-                placed, itemName(), skippedUnloaded, unsupported), false);
+                placed, itemName(), skippedUnloaded, unsupported, excludedBiomes.size()), false);
     }
 
     private boolean hasItem(ServerPlayer player) {
