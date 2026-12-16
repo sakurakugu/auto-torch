@@ -179,7 +179,7 @@ final class UnderwaterLightingPass {
 
     void report(ServerPlayer player) {
         player.sendSystemMessage(Component.translatable("message.autotorch.underwater_summary",
-                placed, itemName(), skippedUnloaded, unsupported));
+                placed, itemName(), skippedUnloaded, unsupported, excludedBiomes.size()));
     }
 
     private record Placement(BlockPos pos, BlockState state) { }
