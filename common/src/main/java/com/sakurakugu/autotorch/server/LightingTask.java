@@ -82,7 +82,7 @@ final class LightingTask {
             net.minecraft.item.ItemBlock slimePreventionItem,
             boolean lightUnderwater,
             net.minecraft.item.ItemBlock underwaterItem,
-            List<String> underwaterExcludedBiomes
+            List<String> underwaterExcludedBiomes, boolean shallowUnderwater
     ) {
         this.level = level;
         this.selection = selection;
@@ -109,7 +109,7 @@ final class LightingTask {
                         this.exclusions, slimePreventionItem, consumeTorches) : null;
         this.underwater = lightUnderwater ? new UnderwaterLightingPass(level, selection, scanMin, scanMax,
                 this.exclusions, underwaterItem, underwaterExcludedBiomes, lightThreshold,
-                undergroundOnly, consumeTorches) : null;
+                undergroundOnly, consumeTorches, shallowUnderwater) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()

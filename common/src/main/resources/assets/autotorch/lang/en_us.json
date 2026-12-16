@@ -1,5 +1,6 @@
 {
   "config.autotorch.lightingTaskDefaults.lightUnderwater": "Underwater lighting\nLight dark water in pass 4, sharing light, skylight, area exclusions, placement limits and inventory rules",
+  "config.autotorch.lightingTaskDefaults.shallowUnderwater": "Shallow water (1 block deep)\nDefault off; when enabled, underwater lighting also places light sources in water one block deep",
   "config.autotorch.lightingTaskDefaults.underwaterItem": "Underwater light source\nDefaults to sea lanterns; choose a waterloggable or full-block light source; prefers boundaries",
   "config.autotorch.lightingTaskDefaults.underwaterExcludedBiomes": "Excluded underwater biomes\nComma-separated biome IDs; defaults to all vanilla oceans, empty excludes none; select multiple in the list",
   "message.autotorch.invalid_underwater_material": "Invalid underwater light source. Choose a sea lantern or another underwater light source.",

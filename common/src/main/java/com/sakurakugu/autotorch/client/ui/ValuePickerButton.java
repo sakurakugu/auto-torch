@@ -35,7 +35,8 @@ public final class ValuePickerButton extends Button {
                     0xFF000000 | Integer.parseInt(current, 16));
         } else if (!color) {
             ResourceLocation id = null;
-            try { id = new ResourceLocation(current); } catch (IllegalArgumentException ignored) { }
+            // 旧版非法资源 ID 抛的是 ResourceLocationException，不能只捕获 IllegalArgumentException。
+            try { id = new ResourceLocation(current); } catch (RuntimeException ignored) { }
             ItemStack stack = id == null ? ItemStack.EMPTY
                     : java.util.Optional.ofNullable(ForgeRegistries.ITEMS.getValue(id)).map(item -> new ItemStack(item)).orElse(ItemStack.EMPTY);
             if (!stack.isEmpty()) {
