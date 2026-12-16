@@ -24,7 +24,8 @@ public record StartLightingPayload(
         String slimePreventionItem,
         boolean lightUnderwater,
         String underwaterItem,
-        List<String> underwaterExcludedBiomes
+        List<String> underwaterExcludedBiomes,
+        boolean shallowUnderwater
 ) implements AutoTorchPayload {
     public static final int MAX_EXCLUSIONS = 32;
     // 该构造器在 1.21 起标记为待删除，但 common 源码还要给 fabric 编译
@@ -48,7 +49,8 @@ public record StartLightingPayload(
                 buffer.readUtf(256),
                 buffer.readBoolean(),
                 buffer.readUtf(256),
-                readBiomes(buffer)
+                readBiomes(buffer),
+                buffer.readBoolean()
         );
     }
 
@@ -78,6 +80,7 @@ public record StartLightingPayload(
         buffer.writeUtf(underwaterItem, 256);
         buffer.writeVarInt(underwaterExcludedBiomes.size());
         for (String biome : underwaterExcludedBiomes) buffer.writeUtf(biome, 256);
+        buffer.writeBoolean(shallowUnderwater);
     }
 
     private static List<String> readBiomes(FriendlyByteBuf buffer) {
