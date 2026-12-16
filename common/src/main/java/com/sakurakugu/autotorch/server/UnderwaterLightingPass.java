@@ -159,7 +159,7 @@ final class UnderwaterLightingPass {
     net.minecraft.util.text.ITextComponent itemName() { return new ItemStack(item).getDisplayName(); }
     void report(EntityPlayerMP player) {
         player.sendStatusMessage(new TextComponentTranslation("message.autotorch.underwater_summary",
-                placed, itemName(), skippedUnloaded, unsupported), false);
+                placed, itemName(), skippedUnloaded, unsupported, excludedBiomes.size()), false);
     }
 
     static final class Result {
