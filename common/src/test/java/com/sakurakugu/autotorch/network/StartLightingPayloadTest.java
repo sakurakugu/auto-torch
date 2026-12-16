@@ -21,7 +21,7 @@ class StartLightingPayloadTest {
         StartLightingPayload original = new StartLightingPayload(
                 selection, 256, 7, 3, true, false, "minecraft:torch", 20,
                 Collections.singletonList(exclusion), true, "minecraft:rail", true,
-                "minecraft:glowstone", Collections.singletonList("minecraft:ocean"));
+                "minecraft:glowstone", Collections.singletonList("minecraft:ocean"), true);
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
 
         try {
@@ -42,6 +42,7 @@ class StartLightingPayloadTest {
             assertTrue(decoded.lightUnderwater());
             assertEquals("minecraft:glowstone", decoded.underwaterItem());
             assertEquals(Collections.singletonList("minecraft:ocean"), decoded.underwaterExcludedBiomes());
+            assertTrue(decoded.shallowUnderwater());
         } finally {
             buffer.release();
         }

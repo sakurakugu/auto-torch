@@ -27,12 +27,13 @@ public final class StartLightingPayload implements AutoTorchPayload {
     private final boolean lightUnderwater;
     private final String underwaterItem;
     private final List<String> underwaterExcludedBiomes;
+    private final boolean shallowUnderwater;
 
     public StartLightingPayload(
             AreaZone selection, int maxTorches, int minSpacing, int lightThreshold,
             boolean consumeTorches, boolean undergroundOnly, String placementItem, int progressIntervalTicks,
             List<AreaZone> exclusions, boolean preventSlimes, String slimePreventionItem,
-            boolean lightUnderwater, String underwaterItem, List<String> underwaterExcludedBiomes
+            boolean lightUnderwater, String underwaterItem, List<String> underwaterExcludedBiomes, boolean shallowUnderwater
     ) {
         this.selection = selection;
         this.maxTorches = maxTorches;
@@ -49,6 +50,7 @@ public final class StartLightingPayload implements AutoTorchPayload {
         this.lightUnderwater = lightUnderwater;
         this.underwaterItem = underwaterItem;
         this.underwaterExcludedBiomes = Collections.unmodifiableList(new ArrayList<>(underwaterExcludedBiomes));
+        this.shallowUnderwater = shallowUnderwater;
     }
 
     public AreaZone selection() { return selection; }
@@ -65,6 +67,7 @@ public final class StartLightingPayload implements AutoTorchPayload {
     public boolean lightUnderwater() { return lightUnderwater; }
     public String underwaterItem() { return underwaterItem; }
     public List<String> underwaterExcludedBiomes() { return underwaterExcludedBiomes; }
+    public boolean shallowUnderwater() { return shallowUnderwater; }
 
     public static StartLightingPayload decode(PacketBuffer buffer) {
         return new StartLightingPayload(
@@ -81,7 +84,8 @@ public final class StartLightingPayload implements AutoTorchPayload {
                 PacketStrings.read(buffer, 256),
                 buffer.readBoolean(),
                 PacketStrings.read(buffer, 256),
-                readBiomes(buffer)
+                readBiomes(buffer),
+                buffer.readBoolean()
         );
     }
 
@@ -106,6 +110,7 @@ public final class StartLightingPayload implements AutoTorchPayload {
         PacketStrings.write(buffer, underwaterItem);
         buffer.writeVarIntToBuffer(underwaterExcludedBiomes.size());
         for (String biome : underwaterExcludedBiomes) PacketStrings.write(buffer, biome);
+        buffer.writeBoolean(shallowUnderwater);
     }
 
     private static List<String> readBiomes(PacketBuffer buffer) {

@@ -34,7 +34,8 @@ public final class ValuePickerButton extends Button {
                     0xFF000000 | Integer.parseInt(current, 16));
         } else if (!color) {
             ResourceLocation id = null;
-            try { id = new ResourceLocation(current); } catch (IllegalArgumentException ignored) { }
+            // 旧版非法资源 ID 抛的是 ResourceLocationException，不能只捕获 IllegalArgumentException。
+            try { id = new ResourceLocation(current); } catch (RuntimeException ignored) { }
             ItemStack stack = null;
             if (id != null) {
                 // 1.7.10 没有 Item.getByNameOrId，直接从物品注册表按注册名取物品。

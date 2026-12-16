@@ -6,13 +6,17 @@ import com.sakurakugu.autotorch.client.ClientConfig;
 import com.sakurakugu.autotorch.client.LightOverlayRenderer;
 import com.sakurakugu.autotorch.client.LightOverlayState;
 import com.sakurakugu.autotorch.client.SelectionRenderer;
+import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import com.sakurakugu.autotorch.network.PlatformNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.entity.EntityLivingBase;
 import com.sakurakugu.autotorch.compat.BlockPos;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.Vec3;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
@@ -31,6 +35,8 @@ import org.lwjgl.input.Mouse;
 public final class AutoTorchForgeClient {
     private final AutoTorchClient client = new AutoTorchClient();
     private BlockPos selectionClickPos;
+    /** 当前是否显示了本模组的动作栏进度，用于识别随后的空消息清空提示。 */
+    private boolean progressOverlay;
 
     private AutoTorchForgeClient() {
         // 1.7.10 的 TOML 已在 preInit 同步加载，这里直接安装即可发布第一份客户端配置快照。
@@ -45,6 +51,20 @@ public final class AutoTorchForgeClient {
     }
 
     static void initialize() { new AutoTorchForgeClient(); }
+
+    @SubscribeEvent public void onChat(ClientChatReceivedEvent event) {
+        IChatComponent message = event.message;
+        if (message == null) return;
+        // 1.7.10 没有动作栏聊天位置，原版聊天包会把进度条掉到聊天栏左侧；
+        // 把本模组的进度和清空提示改走带格式码的唱片提示，显示在快捷栏上方正中并保留颜色。
+        boolean progress = message instanceof ChatComponentTranslation
+                && LightingTaskPhase.PROGRESS_KEY.equals(((ChatComponentTranslation) message).getKey());
+        boolean clear = progressOverlay && message.getUnformattedText().isEmpty();
+        if (!progress && !clear) return;
+        event.setCanceled(true);
+        Minecraft.getMinecraft().ingameGUI.func_110326_a(message.getFormattedText(), false);
+        progressOverlay = progress;
+    }
     @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             // 收包线程只负责入队，这里在客户端线程统一执行。
