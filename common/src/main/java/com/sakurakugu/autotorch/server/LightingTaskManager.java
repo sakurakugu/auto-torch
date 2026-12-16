@@ -144,7 +144,7 @@ public final class LightingTaskManager {
                 placementItem,
                 payload.progressIntervalTicks(),
                 payload.exclusions(), player.getUUID(), payload.preventSlimes(), slimeItem,
-                payload.lightUnderwater(), underwaterItem, payload.underwaterExcludedBiomes()
+                payload.lightUnderwater(), underwaterItem, payload.underwaterExcludedBiomes(), payload.shallowUnderwater()
         );
         // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。替换发生在新任务通过全部校验之后，
         // 因此这里只需在 put 返回值非空时提示旧任务的放置数量，避免旧任务数据静默丢失。
