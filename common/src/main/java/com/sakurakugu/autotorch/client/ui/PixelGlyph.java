@@ -197,38 +197,61 @@ public enum PixelGlyph {
             graphics.fill(x + 2, y + 12, x + 14, y + 13, color);
         }
     },
-    LIGHT(12, 12) { // 灯泡图标：玻璃壳与灯座，不带亮度数字，用于光源筛选开关，宽高均 12。
+    LIGHT(16, 16) { // 灯泡图标：玻璃壳与灯座，不带亮度数字，用于光源筛选开关，宽高均 16。
         @Override
         protected void draw(GuiGraphics graphics, int x, int y, int color) {
-            graphics.fill(x + 5, y + 1, x + 7, y + 2, color);
-            graphics.fill(x + 4, y + 2, x + 6, y + 3, color);
-            graphics.fill(x + 7, y + 2, x + 9, y + 3, color);
-            graphics.fill(x + 3, y + 3, x + 5, y + 6, color);
-            graphics.fill(x + 8, y + 3, x + 10, y + 6, color);
-            graphics.fill(x + 4, y + 6, x + 6, y + 7, color);
-            graphics.fill(x + 7, y + 6, x + 9, y + 7, color);
-            graphics.fill(x + 5, y + 7, x + 7, y + 8, color);
-            graphics.fill(x + 4, y + 8, x + 8, y + 10, color);
-            graphics.fill(x + 5, y + 10, x + 7, y + 11, color);
-            graphics.fill(x + 1, y + 2, x + 2, y + 3, color);
-            graphics.fill(x + 10, y + 2, x + 11, y + 3, color);
+            graphics.fill(x + 6, y + 2, x + 10, y + 3, color);
+            graphics.fill(x + 5, y + 3, x + 6, y + 4, color);
+            graphics.fill(x + 10, y + 3, x + 11, y + 4, color);
+            graphics.fill(x + 4, y + 4, x + 5, y + 8, color);
+            graphics.fill(x + 8, y + 4, x + 9, y + 5, color);
+            graphics.fill(x + 11, y + 4, x + 12, y + 8, color);
+            graphics.fill(x + 9, y + 5, x + 10, y + 6, color);
+            graphics.fill(x + 5, y + 8, x + 6, y + 9, color);
+            graphics.fill(x + 10, y + 8, x + 11, y + 9, color);
+            graphics.fill(x + 6, y + 9, x + 7, y + 13, color);
+            graphics.fill(x + 9, y + 9, x + 10, y + 13, color);
+            graphics.fill(x + 7, y + 11, x + 9, y + 12, color);
+            graphics.fill(x + 7, y + 13, x + 9, y + 14, color);
         }
     },
-    WATER(12, 12) { // 水滴图标：空心水滴轮廓，用于“仅排除海洋”等水域操作，宽高均 12。
+    WATER(16, 16) { // 海洋图标：球体与内部纹样，用于“仅排除海洋”快捷操作，宽高均 16。
         @Override
         protected void draw(GuiGraphics graphics, int x, int y, int color) {
-            graphics.fill(x + 5, y + 1, x + 8, y + 2, color);
-            graphics.fill(x + 4, y + 2, x + 6, y + 3, color);
-            graphics.fill(x + 7, y + 2, x + 9, y + 3, color);
-            graphics.fill(x + 3, y + 3, x + 5, y + 4, color);
-            graphics.fill(x + 8, y + 3, x + 10, y + 4, color);
-            graphics.fill(x + 2, y + 4, x + 4, y + 7, color);
-            graphics.fill(x + 9, y + 4, x + 11, y + 7, color);
-            graphics.fill(x + 3, y + 7, x + 5, y + 8, color);
-            graphics.fill(x + 8, y + 7, x + 10, y + 8, color);
-            graphics.fill(x + 4, y + 8, x + 6, y + 9, color);
-            graphics.fill(x + 7, y + 8, x + 9, y + 9, color);
-            graphics.fill(x + 5, y + 9, x + 8, y + 10, color);
+            graphics.fill(x + 2, y + 1, x + 5, y + 2, color);
+            graphics.fill(x + 6, y + 1, x + 8, y + 2, color);
+            graphics.fill(x + 2, y + 2, x + 3, y + 4, color);
+            graphics.fill(x + 4, y + 2, x + 5, y + 4, color);
+            graphics.fill(x + 3, y + 3, x + 4, y + 4, color);
+            graphics.fill(x + 6, y + 3, x + 7, y + 4, color);
+            graphics.fill(x + 7, y + 4, x + 8, y + 5, color);
+            graphics.fill(x + 2, y + 5, x + 3, y + 7, color);
+            graphics.fill(x + 4, y + 5, x + 5, y + 6, color);
+            graphics.fill(x + 11, y + 5, x + 13, y + 6, color);
+            graphics.fill(x + 5, y + 6, x + 6, y + 7, color);
+            graphics.fill(x + 10, y + 6, x + 11, y + 7, color);
+            graphics.fill(x + 13, y + 6, x + 14, y + 7, color);
+            graphics.fill(x + 11, y + 7, x + 12, y + 8, color);
+            graphics.fill(x + 14, y + 7, x + 15, y + 9, color);
+            graphics.fill(x + 2, y + 8, x + 4, y + 9, color);
+            graphics.fill(x + 8, y + 8, x + 10, y + 9, color);
+            graphics.fill(x + 1, y + 9, x + 2, y + 10, color);
+            graphics.fill(x + 4, y + 9, x + 5, y + 10, color);
+            graphics.fill(x + 7, y + 9, x + 8, y + 10, color);
+            graphics.fill(x + 10, y + 9, x + 11, y + 10, color);
+            graphics.fill(x + 13, y + 9, x + 14, y + 10, color);
+            graphics.fill(x + 5, y + 10, x + 7, y + 11, color);
+            graphics.fill(x + 11, y + 10, x + 13, y + 11, color);
+            graphics.fill(x + 2, y + 11, x + 4, y + 12, color);
+            graphics.fill(x + 8, y + 11, x + 10, y + 12, color);
+            graphics.fill(x + 14, y + 11, x + 15, y + 12, color);
+            graphics.fill(x + 1, y + 12, x + 2, y + 13, color);
+            graphics.fill(x + 4, y + 12, x + 5, y + 13, color);
+            graphics.fill(x + 7, y + 12, x + 8, y + 13, color);
+            graphics.fill(x + 10, y + 12, x + 11, y + 13, color);
+            graphics.fill(x + 13, y + 12, x + 14, y + 13, color);
+            graphics.fill(x + 5, y + 13, x + 7, y + 14, color);
+            graphics.fill(x + 11, y + 13, x + 13, y + 14, color);
         }
     },
     ARROW_LEFT(10, 10) { // 左箭头图标：尖角指向左侧，用于翻页，宽高均 10。
