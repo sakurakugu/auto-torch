@@ -37,6 +37,11 @@ tasks.named('processResources', ProcessResources).configure {
     destinationDir = sourceSets.main.output.resourcesDir
 }
 
+// 合并输出目录时先写入资源，再编译类，避免 Gradle 9 的资源任务清除刚编译的类。
+tasks.named('compileJava').configure {
+    mustRunAfter tasks.named('processResources')
+}
+
 configurations {
     forgeMappings
     forgeRuntimeMappings
