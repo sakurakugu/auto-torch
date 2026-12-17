@@ -54,14 +54,31 @@ def copyBuildArtifacts = tasks.register('copyBuildArtifacts', Copy) {
     }
 }
 
+def verifyReleaseJars = tasks.register('verifyReleaseJars', Exec) {
+    group = 'verification'
+    description = 'Verifies that release JARs contain loader metadata and the mod classes.'
+    dependsOn copyBuildArtifacts
+
+    def validator = rootProject.file('tools/scripts/verify_release_jars.py')
+    def artifactsDir = layout.buildDirectory.dir("v${mod_version}").get().asFile
+    inputs.file(validator)
+    inputs.dir(artifactsDir)
+    commandLine(
+            System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3',
+            validator.absolutePath,
+            '--project-root', rootProject.projectDir.absolutePath,
+            '--artifact-dir', artifactsDir.absolutePath,
+    )
+}
+
 tasks.register('buildAll') {
     group = 'build'
     description = 'Builds the publishable Forge and Fabric jars.'
-    dependsOn copyBuildArtifacts
+    dependsOn verifyReleaseJars
 }
 
 tasks.register('build') {
     group = 'build'
     description = 'Builds and tests all loader targets.'
-    dependsOn ':common:test', copyBuildArtifacts
+    dependsOn ':common:test', verifyReleaseJars
 }
