@@ -15,6 +15,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -41,6 +42,13 @@ public final class AutoTorchForge {
     public void serverStarting(FMLServerStartingEvent event) {
         // 单机、局域网和专用服务器都注册，管理员才能用 serverconfig 命令或打开服务端配置界面。
         event.registerServerCommand(new LegacyAutoTorchServerCommand());
+    }
+
+    @Mod.EventHandler
+    public void serverStopping(FMLServerStoppingEvent event) {
+        // 服务器停止时把进行中的任务和撤回进度写入存档，下次进入仍可导出或继续撤回。
+        net.minecraft.server.MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server != null) LightingTaskManager.stop(server);
     }
 
     @SubscribeEvent
