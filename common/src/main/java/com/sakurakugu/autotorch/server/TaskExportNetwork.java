@@ -25,8 +25,9 @@ public final class TaskExportNetwork {
     public static void installSender(BiConsumer<ServerPlayer, AutoTorchPayload> value) { sender = value; }
 
     static Path path(MinecraftServer server, UUID player, UUID id) {
-        // 1.15.2 的存档目录是 LevelStorageSource 基准目录下的 levelIdName 子目录。
-        return server.getStorageSource().getBaseDir().resolve(server.getLevelIdName()).resolve("autotorch/exports")
+        // 1.15.2：SaveFormat.getBaseDir() 是客户端专用，改用未标记的 getFile(levelName, path) 定位存档目录。
+        return server.getStorageSource().getFile(server.getLevelIdName(), "").toPath()
+                .resolve("autotorch/exports")
                 .resolve(player + "-" + id + ".json.gz");
     }
 

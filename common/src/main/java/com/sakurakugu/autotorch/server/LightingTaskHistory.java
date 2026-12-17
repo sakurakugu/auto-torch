@@ -177,8 +177,9 @@ final class LightingTaskHistory {
     }
 
     private static Path root(MinecraftServer server) {
-        // 1.15.2 还没有 getWorldPath；LevelStorage 的存档目录是基准目录下的 levelIdName 子目录。
-        return server.getStorageSource().getBaseDir().resolve(server.getLevelIdName()).resolve("autotorch");
+        // 1.15.2 还没有 getWorldPath。SaveFormat.getBaseDir() 标了 @OnlyIn(DIST.CLIENT)，
+        // 专用服务器上会被 RuntimeDistCleaner 移除；未标记的 getFile(levelName, path) 两端都能用。
+        return server.getStorageSource().getFile(server.getLevelIdName(), "").toPath().resolve("autotorch");
     }
 
     private static Path historyPath(MinecraftServer server, UUID player) {
