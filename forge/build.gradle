@@ -43,6 +43,8 @@ dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
     // Forge 1.18.2 的依赖元数据没有声明 LWJGL，公共源码直接使用 GL11 需要在这里补上。
     compileOnly 'org.lwjgl:lwjgl-opengl:3.2.2'
+    // 公共源码的另存为对话框使用 tinyfd，运行时已随 LWJGL 提供，这里仅补编译期依赖。
+    compileOnly 'org.lwjgl:lwjgl-tinyfd:3.2.2'
 }
 
 // ForgeGradle 会把公共源码直接加入 Forge 的 source set。显式等待 common

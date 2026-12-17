@@ -35,6 +35,7 @@ public final class AutoTorchForge {
                 ServerConfigNetwork::broadcast));
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(this::onLeftClick);
         MinecraftForge.EVENT_BUS.addListener(this::onRightClick);
         MinecraftForge.EVENT_BUS.addListener(this::onLogout);
@@ -49,6 +50,10 @@ public final class AutoTorchForge {
         if (event.phase == TickEvent.Phase.END) {
             LightingTaskManager.onServerTick(ServerLifecycleHooks.getCurrentServer());
         }
+    }
+
+    private void onServerStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        LightingTaskManager.stop(event.getServer());
     }
 
     private void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
