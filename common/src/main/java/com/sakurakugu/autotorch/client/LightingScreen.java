@@ -10,6 +10,7 @@ import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import com.sakurakugu.autotorch.network.AreaShape;
 import com.sakurakugu.autotorch.network.AreaZone;
 import com.sakurakugu.autotorch.network.CancelLightingPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.SetSelectionToolPayload;
 import net.minecraft.client.Minecraft;
@@ -179,15 +180,38 @@ public final class LightingScreen extends Screen {
         addButton(new MinSpacingSlider(left + 120, 160, 100, 20));
         addButton(new AreaLightThresholdSlider(left + 224, 160, 86, 20));
 
-        startTaskButton = addButton(ButtonBuilder.builder(
-                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.start"), button -> startTask())
-                .bounds(left, 184, 153, 20).build());
-        cancelTaskButton = addButton(ButtonBuilder.builder(
-                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.cancel_task"), button -> {
+        // 四个任务按钮等宽排满整行，间距保持 4 像素；整数除法余下的 2 像素留在行尾。
+        int taskButtonWidth = (310 - 3 * 4) / 4;
+        int taskButtonStep = taskButtonWidth + 4;
+        startTaskButton = addButton(new GlyphTextButton(left, 184, taskButtonWidth, 20,
+                PixelGlyph.START, new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.start"),
+                button -> startTask()));
+        cancelTaskButton = addButton(new GlyphTextButton(left + taskButtonStep, 184, taskButtonWidth, 20,
+                PixelGlyph.CANCEL, new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.cancel_task"),
+                button -> {
             PlatformNetworking.sendToServer(new CancelLightingPayload());
             onClose();
-        }).bounds(left + 157, 184, 153, 20).build());
+        }));
+        LegacyTooltips.set(startTaskButton,
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.start_task"));
+        LegacyTooltips.set(cancelTaskButton,
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.cancel_task_tooltip"));
         updateTaskButtonAvailability();
+
+        // 导出与撤回紧跟在取消任务右侧；导出并撤回仍保留命令入口。
+        Button exportButton = addButton(new GlyphTextButton(left + taskButtonStep * 2, 184, taskButtonWidth, 20,
+                PixelGlyph.EXPORT, new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.export_button"),
+                button -> {
+            PlatformNetworking.sendToServer(new TaskHistoryPayload(true, false));
+            onClose();
+        }));
+        LegacyTooltips.set(exportButton,
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.export_task"));
+        Button undoButton = addButton(new GlyphTextButton(left + taskButtonStep * 3, 184, taskButtonWidth, 20,
+                PixelGlyph.UNDO, new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.undo_button"),
+                button -> confirmUndo()));
+        LegacyTooltips.set(undoButton,
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.undo_task"));
 
         lightOverlayButton = addButton(ButtonBuilder.builder(lightOverlayMessage(), button -> {
             LightOverlayState.toggle();
@@ -282,6 +306,14 @@ public final class LightingScreen extends Screen {
         boolean enabled = serverAvailable && ServerConfigState.lightingTaskEnabled();
         if (startTaskButton != null) startTaskButton.active = enabled;
         if (cancelTaskButton != null) cancelTaskButton.active = enabled;
+    }
+
+    private void confirmUndo() {
+        saveSelection();
+        // 旧版没有原版 ConfirmScreen，改用共享的自定义确认界面。
+        minecraft.displayGuiScreen(new UndoConfirmScreen(this,
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.undo_task"),
+                new net.minecraft.util.text.TextComponentTranslation("screen.autotorch.undo_task_confirm")));
     }
 
     private void resetLightingTaskSettings() {
@@ -1102,6 +1134,35 @@ public final class LightingScreen extends Screen {
     /** 标题区域内仅在悬停时显示文字的重置入口。 */
     private int resetButtonX(ITextComponent message) {
         return panelLeft() + 310 - font.getStringWidth(LegacyText.string(message));
+    }
+
+    /** 导出、撤回按钮：左侧像素图标配文字，整体在按钮内居中。 */
+    private static final class GlyphTextButton extends Button {
+        private static final ResourceLocation BUTTON = new ResourceLocation("minecraft", "widget/button");
+        private static final ResourceLocation BUTTON_HIGHLIGHTED = new ResourceLocation("minecraft", "widget/button_highlighted");
+        private static final ResourceLocation BUTTON_DISABLED = new ResourceLocation("minecraft", "widget/button_disabled");
+        private static final int GLYPH_GAP = 4;
+        private final PixelGlyph glyph;
+
+        private GlyphTextButton(int x, int y, int width, int height, PixelGlyph glyph,
+                                ITextComponent message, OnPress onPress) {
+            super(x, y, width, height, LegacyText.string(message), onPress);
+            this.glyph = glyph;
+        }
+
+        @Override
+        public void renderButton(int mouseX, int mouseY, float partialTick) {
+            ResourceLocation sprite = !active ? BUTTON_DISABLED : (isHovered() || isFocused()) ? BUTTON_HIGHLIGHTED : BUTTON;
+            LegacyWidgetSprites.blit(sprite, xPosition, yPosition, getWidth(), height);
+            FontRenderer fontRenderer = Minecraft.getMinecraft().fontRendererObj;
+            String message = LegacyText.string(getMessage());
+            int textWidth = fontRenderer.getStringWidth(message);
+            int contentWidth = glyph.width() + GLYPH_GAP + textWidth;
+            int startX = xPosition + (getWidth() - contentWidth) / 2;
+            int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
+            glyph.drawCentered(startX, yPosition, glyph.width(), height, color);
+            drawString(fontRenderer, message, startX + glyph.width() + GLYPH_GAP, yPosition + 6, color);
+        }
     }
 
     /** 在按钮左侧显示当前选区工具的物品图标，文字右移让出图标位置。 */
