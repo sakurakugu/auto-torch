@@ -2,6 +2,8 @@ package com.sakurakugu.autotorch.server;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.nio.file.Files;
+import java.util.UUID;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -29,10 +31,16 @@ public final class AutoTorchServerCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
                                 Consumer<MinecraftServer> configChanged) {
         dispatcher.register(literal("autotorch")
-                .requires(source -> source.hasPermission(2))
                 .executes(context -> showHelp(context))
-                .then(literal("help").executes(AutoTorchServerCommands::showHelp))
+                // 根节点不整体限制权限，聊天栏“另存为”落到服务端时普通玩家也能触发；管理命令单独校验。
+                .then(literal("help").requires(source -> source.hasPermission(2))
+                        .executes(AutoTorchServerCommands::showHelp))
+                .then(literal("task")
+                        .then(literal("save")
+                                .then(argument("exportId", StringArgumentType.word())
+                                        .executes(AutoTorchServerCommands::requestSave))))
                 .then(literal("serverconfig")
+                        .requires(source -> source.hasPermission(2))
                         .then(literal("gui").executes(AutoTorchServerCommands::openGui))
                         .then(literal("get")
                                 .then(argument("key", StringArgumentType.word())
@@ -122,6 +130,23 @@ public final class AutoTorchServerCommands {
     private static int error(CommandContext<CommandSourceStack> context, String key, Object... args) {
         context.getSource().sendFailure(Component.translatable(key, args));
         return 0;
+    }
+
+    /** 聊天栏“另存为”的 RUN_COMMAND 在旧版 Forge 会绕开客户端命令，经服务端转发回客户端打开对话框。 */
+    private static int requestSave(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player == null) return 0;
+        UUID exportId;
+        try {
+            exportId = UUID.fromString(StringArgumentType.getString(context, "exportId"));
+        } catch (IllegalArgumentException exception) {
+            return 0;
+        }
+        if (!Files.isRegularFile(TaskExportNetwork.path(context.getSource().getServer(), player.getUUID(), exportId))) {
+            return 0;
+        }
+        TaskExportNetwork.open(player, exportId);
+        return 1;
     }
 
     private static CompletableFuture<Suggestions> suggestKeys(

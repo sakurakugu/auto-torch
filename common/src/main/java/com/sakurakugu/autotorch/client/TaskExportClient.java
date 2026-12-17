@@ -104,6 +104,11 @@ public final class TaskExportClient {
         return 1;
     }
 
+    /** 服务端转发了聊天栏“另存为”命令后，在客户端打开保存对话框。 */
+    public static void open(UUID id) {
+        save(id.toString());
+    }
+
     public static void receive(TaskExportChunkPayload payload) {
         tick();
         if (download == null || !download.id.equals(payload.exportId()) || download.offset != payload.offset()) return;
