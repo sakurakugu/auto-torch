@@ -147,7 +147,9 @@ public final class AutoTorchClient {
     private void syncSelectionToolSetting(Minecraft minecraft) {
         if (minecraft.theWorld == null) {
             selectionToolSyncedLevel = null;
-        } else if (minecraft.thePlayer != null && (minecraft.theWorld != selectionToolSyncedLevel
+            // 断开连接后必须等新服务端重新同步，不能沿用上一个服务器的可用状态。
+            ServerConfigState.resetServerAvailability();
+        } else if (ServerConfigState.isServerAvailable() && minecraft.thePlayer != null && (minecraft.theWorld != selectionToolSyncedLevel
                 || syncedToolEnabled != ClientConfig.isSelectionToolEnabled()
                 || !ClientConfig.snapshot().selectionToolItem.equals(syncedToolItem))) {
             PlatformNetworking.sendToServer(
