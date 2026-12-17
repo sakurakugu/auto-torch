@@ -6,7 +6,6 @@ import com.sakurakugu.autotorch.network.TaskExportPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.integrated.IntegratedServer;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -34,10 +33,20 @@ public final class TaskExportNetwork {
     static void offer(EntityPlayerMP player, UUID id, Path path) {
         MinecraftServer server = player.mcServer;
         // 与新版一致的判定：单人、未对局域网公开、且是存档所有者才回传本地文件路径。
-        boolean published = server instanceof IntegratedServer && ((IntegratedServer) server).getPublic();
-        boolean singleplayer = server.isSinglePlayer() && !published
+        // IntegratedServer 是客户端类，专用服务器加载会触发 FML SideTransformer 报错；改为反射判断局域网公开状态。
+        boolean singleplayer = server.isSinglePlayer() && !isPublishedIntegratedServer(server)
                 && Objects.equals(server.getServerOwner(), player.getName());
         sender.accept(player, new TaskExportPayload(id, singleplayer ? path.toAbsolutePath().normalize().toString() : ""));
+    }
+
+    /** 仅 IntegratedServer 提供 getPublic()；专用服务器没有该方法，按未公开处理。 */
+    private static boolean isPublishedIntegratedServer(MinecraftServer server) {
+        try {
+            Object published = server.getClass().getMethod("getPublic").invoke(server);
+            return Boolean.TRUE.equals(published);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static void download(EntityPlayerMP player, TaskExportRequestPayload request) {
