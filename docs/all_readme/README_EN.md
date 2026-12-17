@@ -110,7 +110,7 @@ When contributing a translation, submit the `.json` file in a pull request targe
 - Set the task's maximum block light (0-15). Land lighting processes positions whose block light is at or below that value, with air at two blocks of height and a block that can be stood on. Positions with sky light can be skipped.
 - The mod first prefers placing a torch beneath a dark position. If that is not possible, it randomly searches nearby for a valid position. Only loaded chunks are processed; chunks are never force-loaded.
 - Area lighting runs in four stages: slime prevention (slime chunks) first, then two land-lighting passes, and underwater lighting last.
-- Each player can have only one task at a time. A new task replaces the old one.
+- Each player can have only one task at a time. A new task replaces the old one, and the previous task can be exported or reverted (JSON).
 
 ## Configuration Files
 
