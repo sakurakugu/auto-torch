@@ -2,6 +2,7 @@ package com.sakurakugu.autotorch.server;
 
 import com.sakurakugu.autotorch.network.AutoTorchPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import net.minecraft.server.MinecraftServer;
@@ -38,6 +39,11 @@ public final class TaskExportNetwork {
 
     public static void download(ServerPlayer player, TaskExportRequestPayload request) {
         sender.accept(player, readChunk(path(player.level().getServer(), player.getUUID(), request.exportId()), request));
+    }
+
+    /** 处理聊天栏“另存为”命令落到服务端的情况，通知对应客户端打开保存对话框。 */
+    static void open(ServerPlayer player, UUID id) {
+        sender.accept(player, new TaskExportOpenPayload(id));
     }
 
     static TaskExportChunkPayload readChunk(Path path, TaskExportRequestPayload request) {
