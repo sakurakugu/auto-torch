@@ -45,7 +45,7 @@ public final class ServerConfigPayload implements AutoTorchPayload  {
         int size = buffer.readVarInt();
         Map<String, String> read = new LinkedHashMap<>(Math.max(1, size));
         for (int index = 0; index < size; index++) {
-            read.put(buffer.readUtf(), buffer.readUtf());
+            read.put(buffer.readUtf(32767), buffer.readUtf(32767));
         }
         return read;
     }
@@ -53,8 +53,8 @@ public final class ServerConfigPayload implements AutoTorchPayload  {
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(values.size());
         values.forEach((key, value) -> {
-            buffer.writeUtf(key);
-            buffer.writeUtf(value);
+            buffer.writeUtf(key, 32767);
+            buffer.writeUtf(value, 32767);
         });
     }
 

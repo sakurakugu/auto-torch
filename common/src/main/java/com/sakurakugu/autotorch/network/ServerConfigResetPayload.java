@@ -29,11 +29,11 @@ public final class ServerConfigResetPayload implements AutoTorchPayload  {
     }
 
     private ServerConfigResetPayload(FriendlyByteBuf buffer) {
-        this(buffer.readUtf());
+        this(buffer.readUtf(32767));
     }
 
     public void write(FriendlyByteBuf buffer) {
-        buffer.writeUtf(scope);
+        buffer.writeUtf(scope, 32767);
     }
 
     @Override

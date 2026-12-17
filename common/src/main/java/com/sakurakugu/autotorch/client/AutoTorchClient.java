@@ -144,7 +144,9 @@ public final class AutoTorchClient {
     private void syncSelectionToolSetting(Minecraft minecraft) {
         if (minecraft.level == null) {
             selectionToolSyncedLevel = null;
-        } else if (minecraft.player != null && minecraft.level != selectionToolSyncedLevel) {
+            // 断开连接后必须等新服务端重新同步，不能沿用上一个服务器的可用状态。
+            ServerConfigState.resetServerAvailability();
+        } else if (ServerConfigState.isServerAvailable() && minecraft.player != null && minecraft.level != selectionToolSyncedLevel) {
             PlatformNetworking.sendToServer(
                     new SetSelectionToolPayload(ClientConfig.isWoodenAxeSelectionEnabled()));
             selectionToolSyncedLevel = minecraft.level;
