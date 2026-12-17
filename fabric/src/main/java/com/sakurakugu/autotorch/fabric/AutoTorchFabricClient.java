@@ -15,6 +15,9 @@ import com.sakurakugu.autotorch.network.PlatformNetworking;
 import com.sakurakugu.autotorch.network.ServerConfigPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -45,6 +48,10 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
             AutoTorchFabric.closeServerConfig();
         });
         PlatformNetworking.installSender(ClientPlayNetworking::send);
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportPayload.TYPE, (payload, context) ->
+                TaskExportClient.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportChunkPayload.TYPE, (payload, context) ->
+                TaskExportClient.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ServerConfigPayload.TYPE, (payload, context) ->
                 ServerConfigState.update(payload));
         ClientPlayNetworking.registerGlobalReceiver(OpenServerConfigScreenPayload.TYPE, (payload, context) ->

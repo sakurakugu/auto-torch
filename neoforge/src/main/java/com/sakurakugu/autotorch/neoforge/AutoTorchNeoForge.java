@@ -32,6 +32,8 @@ public final class AutoTorchNeoForge {
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
                 AutoTorchServerCommands.register(event.getDispatcher(), ServerConfigNetwork::broadcast));
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) ->
+                LightingTaskManager.stop(event.getServer()));
         NeoForge.EVENT_BUS.addListener(this::onLeftClick);
         NeoForge.EVENT_BUS.addListener(this::onRightClick);
         NeoForge.EVENT_BUS.addListener(this::onLogout);
