@@ -100,4 +100,6 @@ tasks.named('jar', Jar).configure {
                 .collect { zipTree(it) }
     })
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+    // 旧版 Forge 的 ASM 无法解析 Night Config 自带的 Java 17 多版本类，会忽略整个模组 JAR。
+    exclude 'META-INF/versions/**'
 }
