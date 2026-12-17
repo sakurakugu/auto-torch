@@ -49,6 +49,7 @@ public final class AutoTorchClient {
             CATEGORY
     );
     public void tick(BlockPos lightOverlayCenter) {
+        TaskExportClient.tick();
         ClientConfig.applyPendingReload();
         Minecraft minecraft = Minecraft.getInstance();
         // 处理打开选区面板的请求，避免在 tick 中直接打开 GUI 导致的异常。(仅限 Fabric 端的bug)

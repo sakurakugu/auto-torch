@@ -9,6 +9,12 @@ import com.sakurakugu.autotorch.network.ServerConfigResetPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.client.AutoTorchClient;
@@ -28,7 +34,18 @@ final class NeoForgeNetworking {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("10").optional();
+        TaskExportNetwork.installSender((player, payload) -> player.connection.send(payload));
+        PayloadRegistrar registrar = event.registrar("12").optional();
+        registrar.playToServer(TaskExportRequestPayload.TYPE, TaskExportRequestPayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) TaskExportNetwork.download(player, payload);
+        });
+        registrar.playToClient(TaskExportPayload.TYPE, TaskExportPayload.STREAM_CODEC, (payload, context) ->
+                TaskExportClient.receive(payload));
+        registrar.playToClient(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC, (payload, context) ->
+                TaskExportClient.receive(payload));
+        registrar.playToServer(TaskHistoryPayload.TYPE, TaskHistoryPayload.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof ServerPlayer player) LightingTaskManager.history(player, payload.export(), payload.undo());
+        });
         registrar.playToServer(StartLightingPayload.TYPE, StartLightingPayload.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) LightingTaskManager.start(player, payload);
         });
