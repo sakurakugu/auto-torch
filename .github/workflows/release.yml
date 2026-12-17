@@ -233,6 +233,13 @@ jobs:
             cp "$source_file" "$target_file"
           done
 
+      - name: Verify collected release JARs
+        shell: bash
+        run: |
+          # 校验当前分支实际收集到的发布产物。
+          python3 tools/scripts/verify_release_jars.py \
+            --project-root . --artifact-dir release
+
       - name: Store ${{ matrix.target.branch }} artifacts
         uses: actions/upload-artifact@v6
         with:
