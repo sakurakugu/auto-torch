@@ -110,7 +110,7 @@ def build_all_branches():
     names = set()
     for branch, version in vs:
         root = worktree(branch, version)
-        if gradle(root, "clean", "build"):
+        if gradle(root, "clean", "build", "--no-parallel", "--max-workers=1"):
             raise RuntimeError(f"[{version}] 构建失败。")
         mod = prop(root, "mod_version")
         source_dir = root / "build" / f"v{mod}"
@@ -177,7 +177,7 @@ def loader_client(root, loader, version):
 
 def release_build(root, version, cancel_event=None):
     print(f"\n========== 打包 Minecraft {version} =========="); run(["git", "-C", str(root), "config", "core.hooksPath", ".githooks"])
-    code=gradle(root, "clean", "build", cancel_event=cancel_event)
+    code=gradle(root, "clean", "build", "--no-parallel", "--max-workers=1", cancel_event=cancel_event)
     if code: raise RuntimeError(f"[{version}] 打包失败，退出码：{code}。")
     ar=root / "build" / f"v{prop(root,'mod_version')}"
     # 打包目录可能包含其他 Minecraft 版本的历史产物，只返回本次版本。
