@@ -29,9 +29,15 @@ final class ForgeNetworking {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(AutoTorch.MOD_ID + ":main"),
             () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
+            ForgeNetworking::acceptsRemoteVersion,
+            ForgeNetworking::acceptsRemoteVersion
     );
+
+    /** 接受同协议版本、对方未装模组或原版连接，避免服务端未装时被握手拒绝。 */
+    private static boolean acceptsRemoteVersion(String version) {
+        return PROTOCOL_VERSION.equals(version) || NetworkRegistry.ABSENT.equals(version)
+                || NetworkRegistry.ACCEPTVANILLA.equals(version);
+    }
 
     private ForgeNetworking() {
     }
