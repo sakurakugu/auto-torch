@@ -58,7 +58,7 @@ dependencies {
     forgeRuntimeMappings "net.minecraft:mappings_official:${forge_mappings_version}:map2srg@tsrg.gz"
     fabricIntermediary "net.fabricmc:intermediary:${minecraft_version}:v2"
     commonNamedMinecraft project(path: ':common', configuration: 'namedMinecraftElements')
-    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -74,8 +74,9 @@ tasks.named('compileJava').configure {
     dependsOn ':common:classes'
 }
 
+def commonLoomMappings = project(':common').configurations.getByName('mappings')
 def extractLoomMappings = tasks.register('extractLoomMappings', Sync) {
-    from({ zipTree(project(':common').configurations.getByName('mappings').singleFile) })
+    from({ zipTree(commonLoomMappings.singleFile) })
     include 'mappings/mappings.tiny'
     eachFile { path = 'mappings.tiny' }
     includeEmptyDirs = false
@@ -171,7 +172,7 @@ sourceSets.main.java.srcDir(patchLegacyCommonSources.map { unpackCommonSources.g
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     def values = [
             minecraft_version: minecraft_version,
-            minecraft_version_range: minecraft_version_range,
+            minecraft_version_range: rootProject.ext.minecraft_version_range,
             forge_loader_version_range: forge_loader_version_range,
             mod_id: mod_id,
             mod_name: mod_name,
