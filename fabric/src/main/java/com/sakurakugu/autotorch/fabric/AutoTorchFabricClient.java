@@ -16,6 +16,9 @@ import com.sakurakugu.autotorch.network.PlatformNetworking;
 import com.sakurakugu.autotorch.network.ServerConfigPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -95,6 +98,16 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
                 (minecraft, handler, buffer, sender) -> {
                     WorldSeedPayload payload = WorldSeedPayload.decode(buffer);
                     minecraft.execute(() -> LightOverlayState.setWorldSeed(payload.seed()));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportPayload.ID,
+                (minecraft, handler, buffer, sender) -> {
+                    TaskExportPayload payload = TaskExportPayload.decode(buffer);
+                    minecraft.execute(() -> TaskExportClient.receive(payload));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportChunkPayload.ID,
+                (minecraft, handler, buffer, sender) -> {
+                    TaskExportChunkPayload payload = TaskExportChunkPayload.decode(buffer);
+                    minecraft.execute(() -> TaskExportClient.receive(payload));
                 });
 
         AutoTorchClient client = new AutoTorchClient();

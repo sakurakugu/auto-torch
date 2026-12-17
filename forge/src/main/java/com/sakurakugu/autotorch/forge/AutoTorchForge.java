@@ -35,6 +35,7 @@ public final class AutoTorchForge {
                 ServerConfigNetwork::broadcast));
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(this::onLeftClick);
         MinecraftForge.EVENT_BUS.addListener(this::onRightClick);
         MinecraftForge.EVENT_BUS.addListener(this::onLogout);
@@ -49,6 +50,11 @@ public final class AutoTorchForge {
         if (event.phase == TickEvent.Phase.END) {
             LightingTaskManager.onServerTick(ServerLifecycleHooks.getCurrentServer());
         }
+    }
+
+    // Forge 1.17.1 还没有 event.server 包，服务器停止事件仍在 FML 的 fmlserverevents 中。
+    private void onServerStopping(net.minecraftforge.fmlserverevents.FMLServerStoppingEvent event) {
+        LightingTaskManager.stop(event.getServer());
     }
 
     private void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
