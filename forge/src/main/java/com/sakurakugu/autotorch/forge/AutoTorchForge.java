@@ -14,6 +14,7 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -40,6 +41,13 @@ public final class AutoTorchForge {
     public void serverStarting(FMLServerStartingEvent event) {
         // 单机、局域网和专用服务器都注册，管理员才能用 serverconfig 命令或打开服务端配置界面。
         event.registerServerCommand(new LegacyAutoTorchServerCommand());
+    }
+
+    @Mod.EventHandler
+    public void serverStopping(FMLServerStoppingEvent event) {
+        // 服务器停止时把进行中的任务和撤回进度写入存档，下次进入仍可导出或继续撤回。
+        net.minecraft.server.MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server != null) LightingTaskManager.stop(server);
     }
 
     @SubscribeEvent
@@ -75,13 +83,11 @@ public final class AutoTorchForge {
 
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        // 登录后立刻下发权威服务端配置，客户端据此刷新限制与管理员界面。
+        // 登录后立刻下发权威服务端配置，并同步世界种子供客户端判定史莱姆区块。
         if (event.player instanceof EntityPlayerMP) {
-            EntityPlayerMP player = (EntityPlayerMP) event.player;
-            ServerConfigNetwork.sendConfig(player);
-            // 同步世界种子，客户端据此复现地下史莱姆区块判定。
-            ForgeNetworking.sendToPlayer(player, new WorldSeedPayload(player.worldObj.getSeed()));
+            ServerConfigNetwork.sendConfig((EntityPlayerMP) event.player);
+            ForgeNetworking.sendToPlayer((EntityPlayerMP) event.player,
+                    new WorldSeedPayload(event.player.worldObj.getSeed()));
         }
     }
 }
-
