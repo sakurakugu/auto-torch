@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** 客户端从服务端快照读取配置时，需要兼顾类型解析与异常值回退。 */
 class ServerConfigStateTest {
@@ -44,6 +45,23 @@ class ServerConfigStateTest {
             assertFalse(ServerConfigState.lightingTaskEnabled());
         } finally {
             ServerConfigState.update(defaults);
+        }
+    }
+
+    @Test
+    void tracksServerAvailabilityFromWelcomeSyncAndReset() {
+        try {
+            // 未收到服务端同步前，任何服务端功能都必须保持禁用。
+            ServerConfigState.resetServerAvailability();
+            assertFalse(ServerConfigState.isServerAvailable());
+            // 收到配置同步才允许发送需要服务端的载荷。
+            ServerConfigState.update(ServerConfigPayload.defaults());
+            assertTrue(ServerConfigState.isServerAvailable());
+            // 断开连接后重新变为未确认，不能沿用上一个服务端的可用状态。
+            ServerConfigState.resetServerAvailability();
+            assertFalse(ServerConfigState.isServerAvailable());
+        } finally {
+            ServerConfigState.resetServerAvailability();
         }
     }
 }

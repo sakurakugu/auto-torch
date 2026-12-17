@@ -595,6 +595,7 @@ public final class AutoTorchClientCommands {
     }
 
     private static int startTask() {
+        if (!ServerConfigState.isServerAvailable()) return feedback("message.autotorch.server_required");
         AreaZone selection = SelectionState.lightingZone();
         if (selection == null) return feedback("command.autotorch.no_lighting_zone");
         if (SelectionState.drafting()) return feedback("command.autotorch.confirm_draft");
@@ -611,11 +612,13 @@ public final class AutoTorchClientCommands {
     }
 
     private static int cancelTask() {
+        if (!ServerConfigState.isServerAvailable()) return feedback("message.autotorch.server_required");
         PlatformNetworking.sendToServer(new CancelLightingPayload());
         return feedback("command.autotorch.task_cancel_requested");
     }
 
     private static int requestTaskStatus() {
+        if (!ServerConfigState.isServerAvailable()) return feedback("message.autotorch.server_required");
         PlatformNetworking.sendToServer(new TaskStatusRequestPayload());
         return 1;
     }
