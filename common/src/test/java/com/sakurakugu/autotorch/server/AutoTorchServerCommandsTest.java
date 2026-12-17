@@ -54,6 +54,11 @@ class AutoTorchServerCommandsTest {
         AutoTorchServerCommands.register(dispatcher);
         AutoTorchClientCommands.register(dispatcher);
 
+        CommandNode<CommandSourceStack> task = child(child(dispatcher.getRoot(), "autotorch"), "task");
+        assertNotNull(child(task, "export").getCommand());
+        assertNotNull(child(task, "undo").getCommand());
+        assertNotNull(child(task, "export_undo").getCommand());
+
         CommandNode<CommandSourceStack> root = child(dispatcher.getRoot(), "autotorch");
         child(child(root, "nearby"), "on");
 

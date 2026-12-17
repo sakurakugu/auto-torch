@@ -13,6 +13,7 @@ import com.sakurakugu.autotorch.network.AreaShape;
 import com.sakurakugu.autotorch.network.AreaZone;
 import com.sakurakugu.autotorch.network.CancelLightingPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.SetSelectionToolPayload;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -177,15 +178,38 @@ public final class LightingScreen extends LegacyScreen {
         addButton(new MinSpacingSlider(left + 120, 160, 100, 20));
         addButton(new AreaLightThresholdSlider(left + 224, 160, 86, 20));
 
-        startTaskButton = addButton(ButtonBuilder.builder(
-                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.start"), button -> startTask())
-                .bounds(left, 184, 153, 20).build());
-        cancelTaskButton = addButton(ButtonBuilder.builder(
-                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.cancel_task"), button -> {
+        // 四个任务按钮等宽排满整行，间距保持 4 像素；整数除法余下的 2 像素留在行尾。
+        int taskButtonWidth = (310 - 3 * 4) / 4;
+        int taskButtonStep = taskButtonWidth + 4;
+        startTaskButton = addButton(new GlyphTextButton(left, 184, taskButtonWidth, 20,
+                PixelGlyph.START, new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.start"),
+                button -> startTask()));
+        cancelTaskButton = addButton(new GlyphTextButton(left + taskButtonStep, 184, taskButtonWidth, 20,
+                PixelGlyph.CANCEL, new net.minecraft.network.chat.TranslatableComponent(
+                        "screen.autotorch.cancel_task"), button -> {
             PlatformNetworking.sendToServer(new CancelLightingPayload());
             onClose();
-        }).bounds(left + 157, 184, 153, 20).build());
+        }));
+        LegacyTooltips.set(startTaskButton,
+                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.start_task"));
+        LegacyTooltips.set(cancelTaskButton,
+                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.cancel_task_tooltip"));
         updateTaskButtonAvailability();
+
+        // 导出与撤回紧跟在取消任务右侧；导出并撤回仍保留命令入口。
+        Button exportButton = addButton(new GlyphTextButton(left + taskButtonStep * 2, 184, taskButtonWidth, 20,
+                PixelGlyph.EXPORT, new net.minecraft.network.chat.TranslatableComponent(
+                        "screen.autotorch.export_button"), button -> {
+            PlatformNetworking.sendToServer(new TaskHistoryPayload(true, false));
+            onClose();
+        }));
+        LegacyTooltips.set(exportButton,
+                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.export_task"));
+        Button undoButton = addButton(new GlyphTextButton(left + taskButtonStep * 3, 184, taskButtonWidth, 20,
+                PixelGlyph.UNDO, new net.minecraft.network.chat.TranslatableComponent(
+                        "screen.autotorch.undo_button"), button -> confirmUndo()));
+        LegacyTooltips.set(undoButton,
+                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.undo_task"));
 
         lightOverlayButton = addButton(ButtonBuilder.builder(lightOverlayMessage(), button -> {
             LightOverlayState.toggle();
@@ -279,6 +303,19 @@ public final class LightingScreen extends LegacyScreen {
         boolean enabled = serverAvailable && ServerConfigState.lightingTaskEnabled();
         if (startTaskButton != null) startTaskButton.active = enabled;
         if (cancelTaskButton != null) cancelTaskButton.active = enabled;
+    }
+
+    private void confirmUndo() {
+        saveSelection();
+        minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(confirmed -> {
+            if (confirmed) {
+                PlatformNetworking.sendToServer(new TaskHistoryPayload(false, true));
+                onClose();
+            } else {
+                minecraft.setScreen(this);
+            }
+        }, new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.undo_task"),
+                new net.minecraft.network.chat.TranslatableComponent("screen.autotorch.undo_task_confirm")));
     }
 
     private void resetLightingTaskSettings() {
@@ -1078,6 +1115,34 @@ public final class LightingScreen extends LegacyScreen {
     }
 
     /** 在按钮左侧显示当前选区工具的物品图标，文字右移让出图标位置。 */
+    private static final class GlyphTextButton extends Button {
+        private static final ResourceLocation BUTTON = new ResourceLocation("minecraft", "widget/button");
+        private static final ResourceLocation BUTTON_HIGHLIGHTED = new ResourceLocation("minecraft", "widget/button_highlighted");
+        private static final ResourceLocation BUTTON_DISABLED = new ResourceLocation("minecraft", "widget/button_disabled");
+        private static final int GLYPH_GAP = 4;
+        private final PixelGlyph glyph;
+
+        private GlyphTextButton(int x, int y, int width, int height, PixelGlyph glyph,
+                                Component message, OnPress onPress) {
+            super(x, y, width, height, message, onPress);
+            this.glyph = glyph;
+        }
+
+        @Override
+        public void renderButton(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+            ResourceLocation sprite = !active ? BUTTON_DISABLED
+                    : (isHovered() || isFocused()) ? BUTTON_HIGHLIGHTED : BUTTON;
+            LegacyWidgetSprites.blit(poseStack, sprite, x, y, getWidth(), getHeight());
+            int textWidth = Minecraft.getInstance().font.width(getMessage());
+            int contentWidth = glyph.width() + GLYPH_GAP + textWidth;
+            int startX = x + (getWidth() - contentWidth) / 2;
+            int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
+            glyph.drawCentered(poseStack, startX, y, glyph.width(), getHeight(), color);
+            drawString(poseStack, Minecraft.getInstance().font, getMessage(), startX + glyph.width() + GLYPH_GAP,
+                    y + 6, color);
+        }
+    }
+
     private static final class SelectionToolButton extends Button {
         private static final ResourceLocation BUTTON = new ResourceLocation("minecraft", "widget/button");
         private static final ResourceLocation BUTTON_HIGHLIGHTED = new ResourceLocation("minecraft", "widget/button_highlighted");

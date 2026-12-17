@@ -5,6 +5,51 @@ import net.minecraft.client.gui.GuiComponent;
 
 /** 沿用 ArchWeaver 的像素图标（MIT，sakurakugu）。 */
 public enum PixelGlyph {
+    EXPORT(14, 14) { // 导出图标：托盘与向上箭头，宽高均 14。
+        @Override
+        protected void draw(PoseStack poseStack, int x, int y, int color) {
+            fill(poseStack, x + 6, y + 1, x + 8, y + 9, color);
+            fill(poseStack, x + 5, y + 2, x + 6, y + 4, color);
+            fill(poseStack, x + 8, y + 2, x + 9, y + 4, color);
+            fill(poseStack, x + 4, y + 3, x + 5, y + 4, color);
+            fill(poseStack, x + 9, y + 3, x + 10, y + 4, color);
+            fill(poseStack, x + 2, y + 5, x + 5, y + 7, color);
+            fill(poseStack, x + 9, y + 5, x + 12, y + 7, color);
+            fill(poseStack, x + 2, y + 7, x + 4, y + 12, color);
+            fill(poseStack, x + 10, y + 7, x + 12, y + 12, color);
+            fill(poseStack, x + 4, y + 10, x + 10, y + 12, color);
+        }
+    },
+    UNDO(12, 11) { // 撤回图标：左上箭头向右下回弯，宽 12 高 11，沿用 ArchWeaver。
+        @Override
+        protected void draw(PoseStack poseStack, int x, int y, int color) {
+            fill(poseStack, x + 2, y, x + 3, y + 6, color);
+            fill(poseStack, x + 1, y + 1, x + 2, y + 5, color);
+            fill(poseStack, x, y + 2, x + 1, y + 4, color);
+            fill(poseStack, x + 3, y + 2, x + 10, y + 4, color);
+            fill(poseStack, x + 10, y + 3, x + 11, y + 10, color);
+            fill(poseStack, x + 8, y + 4, x + 10, y + 5, color);
+            fill(poseStack, x + 9, y + 5, x + 10, y + 11, color);
+            fill(poseStack, x + 8, y + 8, x + 9, y + 11, color);
+            fill(poseStack, x + 3, y + 9, x + 8, y + 11, color);
+        }
+    },
+    START(12, 12) { // 开始图标：实心右向三角形，宽高均 12。
+        @Override
+        protected void draw(PoseStack poseStack, int x, int y, int color) {
+            fill(poseStack, x + 3, y + 1, x + 5, y + 11, color);
+            fill(poseStack, x + 5, y + 2, x + 6, y + 10, color);
+            fill(poseStack, x + 6, y + 3, x + 7, y + 9, color);
+            fill(poseStack, x + 7, y + 4, x + 8, y + 8, color);
+            fill(poseStack, x + 8, y + 5, x + 9, y + 7, color);
+        }
+    },
+    CANCEL(12, 12) { // 取消图标：实心方块，四周比原来扩大一圈，宽高均 12。
+        @Override
+        protected void draw(PoseStack poseStack, int x, int y, int color) {
+            fill(poseStack, x + 2, y + 2, x + 10, y + 10, color);
+        }
+    },
     SAVE(12, 12) { // 保存图标：实心软盘，快门和标签镂空，宽高均 12。
         @Override
         protected void draw(PoseStack poseStack, int x, int y, int color) {
@@ -290,6 +335,10 @@ public enum PixelGlyph {
     PixelGlyph(int width, int height) {
         this.width = width;
         this.height = height;
+    }
+
+    public int width() {
+        return width;
     }
 
     public void drawCentered(PoseStack poseStack, int x, int y, int width, int height, int color) {

@@ -57,6 +57,7 @@ final class LightingTask {
     private final Random random;
     private final SlimePreventionPass slimePrevention;
     private final UnderwaterLightingPass underwater;
+    final LightingTaskResult result;
     private final Map<Long, List<BlockPos>> placedByCell = new HashMap<>();
 
     // scanIndex 在当前扫描轮次中的位置；第二轮会缩短间距以补齐遗漏暗区。
@@ -104,12 +105,13 @@ final class LightingTask {
         this.progressUpdateIntervalTicks = progressUpdateIntervalTicks;
         this.exclusions = new AreaZoneIndex(exclusions.stream()
                 .filter(selection::intersects).collect(Collectors.toList()));
+        this.result = new LightingTaskResult(level, playerId, selection, exclusions);
         this.slimePrevention = preventSlimes && level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
                 ? new SlimePreventionPass(level, selection, scanMin.getY(), scanMax.getY(),
-                        this.exclusions, slimePreventionItem, consumeTorches) : null;
+                        this.exclusions, slimePreventionItem, consumeTorches, result) : null;
         this.underwater = lightUnderwater ? new UnderwaterLightingPass(level, selection, scanMin, scanMax,
                 this.exclusions, underwaterItem, underwaterExcludedBiomes, lightThreshold,
-                undergroundOnly, consumeTorches, shallowUnderwater) : null;
+                undergroundOnly, consumeTorches, shallowUnderwater, result) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()
@@ -195,9 +197,14 @@ final class LightingTask {
                 return finish(player, "message.autotorch.out_of_torches", scannedThisTick, placedThisTick,
                         placementName(), placed);
             }
-            if (!level.setBlock(torchPos, Blocks.TORCH.defaultBlockState(), UPDATE_ALL)) {
+            BlockState before = level.getBlockState(torchPos);
+            BlockState after = Blocks.TORCH.defaultBlockState();
+            if (!level.setBlock(torchPos, after, UPDATE_ALL)) {
                 continue;
             }
+            // 1.16.5 放置的始终是火把、消耗的也是火把，因此记录真实的方块与物品用于撤回。
+            result.record(torchPos, before, after, Items.TORCH, consumeTorches,
+                    pass == 0 ? "first_pass" : "second_pass");
             if (consumeTorches) {
                 consumeTorch(player);
             }
@@ -300,6 +307,7 @@ final class LightingTask {
             int placedThisTick,
             Object... messageArguments
     ) {
+        result.status = messageKey;
         player.displayClientMessage(TextComponent.EMPTY, true);
         reportAdditionalPasses(player);
         player.displayClientMessage(new TranslatableComponent(messageKey, messageArguments), false);

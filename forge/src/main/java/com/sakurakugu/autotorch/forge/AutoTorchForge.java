@@ -36,6 +36,9 @@ public final class AutoTorchForge {
                 ServerConfigNetwork::broadcast));
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+        // 1.16.5 的 Forge 还没有 ServerStoppingEvent，改用 FML 的生命周期事件。
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.fml.event.server.FMLServerStoppingEvent event) ->
+                LightingTaskManager.stop(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener(this::onLeftClick);
         MinecraftForge.EVENT_BUS.addListener(this::onRightClick);
         MinecraftForge.EVENT_BUS.addListener(this::onLogout);

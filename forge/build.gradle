@@ -54,6 +54,8 @@ dependencies {
     implementation minecraft.dependency("net.minecraftforge:forge:${forge_version}")
     compileOnly 'org.lwjgl:lwjgl-glfw:3.2.2'
     compileOnly 'org.lwjgl:lwjgl-opengl:3.2.2'
+    // 另存为对话框使用 tinyfd；Forge 的 userdev 依赖不含它的编译类，需要显式补上。
+    compileOnly 'org.lwjgl:lwjgl-tinyfd:3.2.2'
     forgeMappings "net.minecraft:mappings_official:${forge_mappings_version}:map2obf@tsrg.gz"
     forgeRuntimeMappings "net.minecraft:mappings_official:${forge_mappings_version}:map2srg@tsrg.gz"
     fabricIntermediary "net.fabricmc:intermediary:${minecraft_version}:v2"
@@ -154,6 +156,8 @@ def patchLegacyCommonSources = tasks.register('patchLegacyCommonSources') {
             def text = java.nio.file.Files.readString(path)
             replacements.each { from, to -> text = text.replace(from, to) }
             def simpleNames = [
+                    // 重命名器偶发漏掉新增源码中 ServerPlayer 的简单名引用，这里补齐。
+                    'ServerPlayer': 'ServerPlayerEntity',
                     'MutableComponent': 'IFormattableTextComponent',
                     'TextComponent': 'StringTextComponent',
                     'TranslatableComponent': 'TranslationTextComponent',
