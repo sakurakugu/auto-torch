@@ -47,9 +47,12 @@ public final class DrownedSpawnRules {
             return false;
         }
 
-        boolean drownedInSpawnList = level.environmentAttributes()
+        // 26.3 起 getMobsInCategory 可以返回 null（该群系未配置这一刷怪类别）；
+        // 缺类别应当视为该群系没有溺尸候选，而不是让光照显示直接空指针崩溃。
+        var monsterSpawns = level.environmentAttributes()
                 .getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos)
-                .getMobsInCategory(MobCategory.MONSTER).unwrap().stream()
+                .getMobsInCategory(MobCategory.MONSTER);
+        boolean drownedInSpawnList = monsterSpawns != null && monsterSpawns.unwrap().stream()
                 .anyMatch(entry -> entry.value().type() == EntityTypes.DROWNED);
         return drownedInSpawnList
                 && (level.getBiome(pos).is(BiomeTags.MORE_FREQUENT_DROWNED_SPAWNS)
