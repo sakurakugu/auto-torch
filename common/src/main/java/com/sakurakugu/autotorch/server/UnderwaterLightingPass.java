@@ -35,13 +35,15 @@ final class UnderwaterLightingPass {
     private final boolean undergroundOnly;
     private final boolean consume;
     private final boolean shallowUnderwater;
+    private final LightingTaskResult history;
     private long scanned;
     private int placed;
     private int skippedUnloaded;
 
     UnderwaterLightingPass(WorldServer level, AreaZone selection, BlockPos min, BlockPos max,
             AreaZoneIndex exclusions, ItemBlock item, List<String> excludedBiomes,
-            int threshold, boolean undergroundOnly, boolean consume, boolean shallowUnderwater) {
+            int threshold, boolean undergroundOnly, boolean consume, boolean shallowUnderwater,
+            LightingTaskResult history) {
         this.level = level;
         this.selection = selection;
         this.min = min.toImmutable();
@@ -56,6 +58,7 @@ final class UnderwaterLightingPass {
         this.undergroundOnly = undergroundOnly;
         this.consume = consume;
         this.shallowUnderwater = shallowUnderwater;
+        this.history = history;
     }
 
     Result tick(EntityPlayerMP player, int scanBudget, int placeBudget) {
@@ -81,7 +84,9 @@ final class UnderwaterLightingPass {
             }
             int slot = inventorySlot(player);
             if (consume && slot < 0) return new Result(scans, 0, true);
+            IBlockState before = level.getBlockState(placement);
             if (!level.setBlockState(placement, state, 3)) continue;
+            history.record(placement, before, state, item, consume, "underwater");
             if (consume) {
                 player.inventory.decrStackSize(slot, 1);
                 player.inventory.markDirty();

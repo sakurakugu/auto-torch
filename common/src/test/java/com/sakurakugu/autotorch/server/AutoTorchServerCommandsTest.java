@@ -51,6 +51,18 @@ class AutoTorchServerCommandsTest {
     }
 
     @Test
+    void exposesTaskHistoryCommandsAfterClientTreeMerges() {
+        CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
+        AutoTorchServerCommands.register(dispatcher);
+        com.sakurakugu.autotorch.client.AutoTorchClientCommands.register(dispatcher);
+        CommandNode<CommandSource> task = child(child(dispatcher.getRoot(), "autotorch"), "task");
+        assertNotNull(child(task, "export").getCommand());
+        assertNotNull(child(task, "undo").getCommand());
+        assertNotNull(child(task, "export_undo").getCommand());
+        assertNotNull(child(child(task, "save"), "exportId").getCommand());
+    }
+
+    @Test
     void rejectsCrossedSpacingBounds() {
         // 修改一项时必须保持“下限 ≤ 上限”，否则客户端的间距滑块会出现无效区间。
         assertTrue(ServerConfig.minSpacingChangeAllowed(1, 12));

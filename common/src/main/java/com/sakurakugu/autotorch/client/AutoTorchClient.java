@@ -39,6 +39,7 @@ public final class AutoTorchClient {
             CATEGORY
     );
     public void tick(BlockPos lightOverlayCenter) {
+        TaskExportClient.tick();
         Minecraft minecraft = Minecraft.getInstance();
         ClientConfig.applyPendingReload();
         if (openServerConfigRequested) {

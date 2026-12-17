@@ -16,6 +16,7 @@ import com.sakurakugu.autotorch.network.PlatformNetworking;
 import com.sakurakugu.autotorch.network.SetSelectionToolPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.math.BlockPos;
@@ -348,7 +349,18 @@ public final class AutoTorchClientCommands {
         return AutoTorchClientCommands.<S>literal("task")
                 .then(AutoTorchClientCommands.<S>literal("start").executes(context -> startTask()))
                 .then(AutoTorchClientCommands.<S>literal("cancel").executes(context -> cancelTask()))
+                .then(AutoTorchClientCommands.<S>literal("export").executes(context -> historyAction(true, false)))
+                .then(AutoTorchClientCommands.<S>literal("undo").executes(context -> historyAction(false, true)))
+                .then(AutoTorchClientCommands.<S>literal("export_undo").executes(context -> historyAction(true, true)))
+                .then(AutoTorchClientCommands.<S>literal("save")
+                        .then(RequiredArgumentBuilder.<S, String>argument("exportId", StringArgumentType.word())
+                                .executes(context -> TaskExportClient.save(StringArgumentType.getString(context, "exportId")))))
                 .then(AutoTorchClientCommands.<S>literal("status").executes(context -> requestTaskStatus()));
+    }
+
+    private static int historyAction(boolean export, boolean undo) {
+        PlatformNetworking.sendToServer(new TaskHistoryPayload(export, undo));
+        return 1;
     }
 
     private static <S> RequiredArgumentBuilder<S, String> positionArgument(String name) {
@@ -714,6 +726,7 @@ public final class AutoTorchClientCommands {
         helpLine(option("/autotorch zone exclusion add"), separator("|"), option("load"), separator("|"),
                 option("replace"), separator("|"), option("remove <number>"), separator("|"), option("clear"));
         helpLine(option("/autotorch task start"), separator("|"), option("cancel"), separator("|"), option("status"));
+        helpLine(option("/autotorch task export"), separator("|"), option("undo"), separator("|"), option("export_undo"));
         helpLine(option("/autotorch config defaults"));
         feedbackColored("------------------------------------------------", TextFormatting.WHITE);
         return 1;
