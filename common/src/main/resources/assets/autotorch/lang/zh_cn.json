@@ -197,6 +197,7 @@
   "message.autotorch.selected_center": "已将圆心 C 设为 %s",
   "message.autotorch.selected_radius": "已用 %s 设置半径 R",
   "message.autotorch.server_busy": "服务器上的自动插火把任务已达到并发上限。",
+  "message.autotorch.server_required": "此功能需要服务端也安装”自动插火把“。",
   "message.autotorch.server_disabled": "服务器已禁用区域自动插火把。",
   "message.autotorch.server_disabled_task_stopped": "服务器已关闭区域自动插火把，任务已停止，本次共放置 %s 个 %s。",
   "message.autotorch.slime_summary": "史莱姆防生成：放置 %s 个 %s；跳过未加载位置 %s 个、无法覆盖的生成位置 %s 个。",

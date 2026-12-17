@@ -61,9 +61,12 @@ public final class DrownedSpawnRules {
 
     /** 当前位置的刷怪表是否包含溺尸，群系、月相与世界类型都由原版属性统一决定。 */
     public static boolean hasDrownedInSpawnList(LevelReader level, BlockPos pos) {
-        return level.environmentAttributes()
+        // 26.3 起 getMobsInCategory 可以返回 null（该群系未配置这一刷怪类别）；
+        // 缺类别应当视为该群系没有溺尸候选，而不是让光照显示直接空指针崩溃。
+        var monsterSpawns = level.environmentAttributes()
                 .getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos)
-                .getMobsInCategory(MobCategory.MONSTER).unwrap().stream()
+                .getMobsInCategory(MobCategory.MONSTER);
+        return monsterSpawns != null && monsterSpawns.unwrap().stream()
                 .anyMatch(entry -> entry.value().type() == EntityTypes.DROWNED);
     }
 
