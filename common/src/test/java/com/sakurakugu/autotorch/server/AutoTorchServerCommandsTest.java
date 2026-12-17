@@ -68,6 +68,10 @@ class AutoTorchServerCommandsTest {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         AutoTorchServerCommands.register(dispatcher);
         AutoTorchClientCommands.register(dispatcher);
+        CommandNode<CommandSourceStack> task = child(child(dispatcher.getRoot(), "autotorch"), "task");
+        assertNotNull(child(task, "export").getCommand());
+        assertNotNull(child(task, "undo").getCommand());
+        assertNotNull(child(task, "export_undo").getCommand());
 
         // 客户端命令树与服务端命令树合并后仍需可序列化，否则 26.4 会在读取命令树时报错。
         SuggestionBox.fromFullTree(dispatcher);

@@ -31,6 +31,8 @@ public final class AutoTorchForge {
                 ServerConfigNetwork::broadcast));
 
         TickEvent.ServerTickEvent.Post.BUS.addListener(this::onServerTick);
+        net.minecraftforge.event.server.ServerStoppingEvent.BUS.addListener(
+                event -> LightingTaskManager.stop(event.getServer()));
         PlayerInteractEvent.LeftClickBlock.BUS.addListener(this::onLeftClick);
         PlayerInteractEvent.RightClickBlock.BUS.addListener(this::onRightClick);
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(this::onLogout);

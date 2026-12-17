@@ -10,6 +10,7 @@ import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import com.sakurakugu.autotorch.network.AreaShape;
 import com.sakurakugu.autotorch.network.AreaZone;
 import com.sakurakugu.autotorch.network.CancelLightingPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.SetSelectionToolPayload;
 import net.minecraft.client.Minecraft;
@@ -177,15 +178,30 @@ public final class LightingScreen extends Screen {
         addRenderableWidget(new MinSpacingSlider(left + 120, 160, 100, 20));
         addRenderableWidget(new AreaLightThresholdSlider(left + 224, 160, 86, 20));
 
-        startTaskButton = addRenderableWidget(Button.builder(
-                Component.translatable("screen.autotorch.start"), button -> startTask())
-                .bounds(left, 184, 153, 20).build());
-        cancelTaskButton = addRenderableWidget(Button.builder(
-                Component.translatable("screen.autotorch.cancel_task"), button -> {
+        // 四个任务按钮等宽排满整行，间距保持 4 像素；整数除法余下的 2 像素留在行尾。
+        int taskButtonWidth = (310 - 3 * 4) / 4;
+        int taskButtonStep = taskButtonWidth + 4;
+        startTaskButton = addRenderableWidget(new GlyphTextButton(left, 184, taskButtonWidth, 20,
+                PixelGlyph.START, Component.translatable("screen.autotorch.start"), button -> startTask()));
+        cancelTaskButton = addRenderableWidget(new GlyphTextButton(left + taskButtonStep, 184, taskButtonWidth, 20,
+                PixelGlyph.CANCEL, Component.translatable("screen.autotorch.cancel_task"), button -> {
             PlatformNetworking.sendToServer(new CancelLightingPayload());
             onClose();
-        }).bounds(left + 157, 184, 153, 20).build());
+        }));
+        startTaskButton.setTooltip(Tooltip.create(Component.translatable("screen.autotorch.start_task")));
+        cancelTaskButton.setTooltip(Tooltip.create(Component.translatable("screen.autotorch.cancel_task_tooltip")));
         updateTaskButtonAvailability();
+
+        // 导出与撤回紧跟在取消任务右侧；导出并撤回仍保留命令入口。
+        Button exportButton = addRenderableWidget(new GlyphTextButton(left + taskButtonStep * 2, 184, taskButtonWidth, 20,
+                PixelGlyph.EXPORT, Component.translatable("screen.autotorch.export_button"), button -> {
+            PlatformNetworking.sendToServer(new TaskHistoryPayload(true, false));
+            onClose();
+        }));
+        exportButton.setTooltip(Tooltip.create(Component.translatable("screen.autotorch.export_task")));
+        Button undoButton = addRenderableWidget(new GlyphTextButton(left + taskButtonStep * 3, 184, taskButtonWidth, 20,
+                PixelGlyph.UNDO, Component.translatable("screen.autotorch.undo_button"), button -> confirmUndo()));
+        undoButton.setTooltip(Tooltip.create(Component.translatable("screen.autotorch.undo_task")));
 
         lightOverlayButton = addRenderableWidget(Button.builder(lightOverlayMessage(), button -> {
             LightOverlayState.toggle();
@@ -278,6 +294,19 @@ public final class LightingScreen extends Screen {
         boolean enabled = serverAvailable && ServerConfigState.lightingTaskEnabled();
         if (startTaskButton != null) startTaskButton.active = enabled;
         if (cancelTaskButton != null) cancelTaskButton.active = enabled;
+    }
+
+    private void confirmUndo() {
+        saveSelection();
+        minecraft.gui.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(confirmed -> {
+            if (confirmed) {
+                PlatformNetworking.sendToServer(new TaskHistoryPayload(false, true));
+                onClose();
+            } else {
+                minecraft.gui.setScreen(this);
+            }
+        }, Component.translatable("screen.autotorch.undo_task"),
+                Component.translatable("screen.autotorch.undo_task_confirm")));
     }
 
     private void resetLightingTaskSettings() {
@@ -1065,6 +1094,34 @@ public final class LightingScreen extends Screen {
     /** 标题区域内仅在悬停时显示文字的重置入口。 */
     private int resetButtonX(Component message) {
         return panelLeft() + 310 - font.width(message);
+    }
+
+    /** 导出、撤回按钮：左侧像素图标配文字，整体在按钮内居中。 */
+    private static final class GlyphTextButton extends Button {
+        private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+        private static final Identifier BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/button_highlighted");
+        private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
+        private static final int GLYPH_GAP = 4;
+        private final PixelGlyph glyph;
+
+        private GlyphTextButton(int x, int y, int width, int height, PixelGlyph glyph,
+                                Component message, OnPress onPress) {
+            super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
+            this.glyph = glyph;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics) {
+            Identifier sprite = !active ? BUTTON_DISABLED : isHighlighted() ? BUTTON_HIGHLIGHTED : BUTTON;
+            graphics.blitSprite(GuiPipeline.TEXTURED, sprite, getX(), getY(), getWidth(), getHeight());
+            int textWidth = Minecraft.getInstance().font.width(getMessage());
+            int contentWidth = glyph.width() + GLYPH_GAP + textWidth;
+            int startX = getX() + (getWidth() - contentWidth) / 2;
+            int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
+            glyph.drawCentered(graphics, startX, getY(), glyph.width(), getHeight(), color);
+            graphics.text(Minecraft.getInstance().font, getMessage(), startX + glyph.width() + GLYPH_GAP,
+                    getY() + 6, color);
+        }
     }
 
     /** 在按钮左侧显示当前选区工具的物品图标，文字右移让出图标位置。 */
