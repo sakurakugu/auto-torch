@@ -95,7 +95,9 @@ final class UnderwaterLightingPass {
             Block beforeBlock = WorldAccess.block(level, placement);
             int beforeMeta = level.getBlockMetadata(placement.getX(), placement.getY(), placement.getZ());
             if (!WorldAccess.setBlock(level, placement, state, 0, 3)) continue;
-            history.record(placement, beforeBlock, beforeMeta, state, 0, item, consume, "underwater");
+            // 以放置后的实际元数据记录 after 状态，避免方块自身修正元数据导致撤回落空。
+            int afterMeta = level.getBlockMetadata(placement.getX(), placement.getY(), placement.getZ());
+            history.record(placement, beforeBlock, beforeMeta, state, afterMeta, item, consume, "underwater");
             if (consume) {
                 player.inventory.decrStackSize(slot, 1);
                 player.inventory.markDirty();

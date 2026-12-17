@@ -79,7 +79,9 @@ final class SlimePreventionPass {
                 blocked++;
                 continue;
             }
-            history.record(pos, beforeBlock, beforeMeta, block, metadata, item, consume, "slime_prevention");
+            // 以放置后的实际元数据记录 after 状态，避免方块自身修正元数据导致撤回落空。
+            int afterMeta = level.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+            history.record(pos, beforeBlock, beforeMeta, block, afterMeta, item, consume, "slime_prevention");
             if (consume) {
                 consumeItem(player);
             }

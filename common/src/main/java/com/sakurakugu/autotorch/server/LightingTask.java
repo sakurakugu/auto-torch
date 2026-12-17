@@ -200,7 +200,9 @@ final class LightingTask {
             if (!WorldAccess.setBlock(level, torchPos, afterBlock, 0, UPDATE_ALL)) {
                 continue;
             }
-            result.record(torchPos, beforeBlock, beforeMeta, afterBlock, 0, placementItem, consumeTorches,
+            // 1.7.10 放置后方块可能自行修正元数据（如火把落地后 meta=5），撤回比对必须使用实际元数据。
+            int afterMeta = level.getBlockMetadata(torchPos.getX(), torchPos.getY(), torchPos.getZ());
+            result.record(torchPos, beforeBlock, beforeMeta, afterBlock, afterMeta, placementItem, consumeTorches,
                     pass == 0 ? "first_pass" : "second_pass");
             if (consumeTorches) {
                 consumeTorch(player);
