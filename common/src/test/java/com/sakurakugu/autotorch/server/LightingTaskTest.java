@@ -28,6 +28,15 @@ class LightingTaskTest {
     }
 
     @Test
+    void formatsUnderwaterProgressBarForLegacyOverlay() {
+        assertEquals(
+                TextFormatting.AQUA + "||||||||||||||||"
+                        + TextFormatting.DARK_GRAY + "||||"
+                        + TextFormatting.RESET,
+                LightingTask.formattedUnderwaterProgressBar(16));
+    }
+
+    @Test
     void preservesFormattingCodesThroughTextComponentSerialization() {
         String bar = LightingTask.formattedProgressBar(1, 12);
         TextComponentTranslation message = new TextComponentTranslation(
