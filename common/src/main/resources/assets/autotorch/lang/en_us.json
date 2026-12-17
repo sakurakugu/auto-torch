@@ -197,6 +197,7 @@
   "message.autotorch.selected_center": "Set center C to %s",
   "message.autotorch.selected_radius": "Set radius R using %s",
   "message.autotorch.server_busy": "The server has reached its concurrent Auto Torch task limit.",
+  "message.autotorch.server_required": "This feature requires Auto Torch to be installed on the server.",
   "message.autotorch.server_disabled": "The server has disabled interval Auto Torch tasks.",
   "message.autotorch.server_disabled_task_stopped": "The server disabled area auto torches; task stopped after placing %s × %s.",
   "message.autotorch.slime_summary": "Slime prevention: placed %s x %s; skipped %s unloaded positions and %s spawn spots that could not be covered.",
