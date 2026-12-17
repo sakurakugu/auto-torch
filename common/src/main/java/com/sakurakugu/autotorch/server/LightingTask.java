@@ -14,14 +14,12 @@ import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.EnumSkyBlock;
-import net.minecraft.util.text.Style;
 import net.minecraft.block.state.IBlockState;
 // 1.11.2 的 ForgeRegistries 位于 net.minecraftforge.fml.common.registry 包。
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -273,37 +271,22 @@ final class LightingTask {
         int percent = progressPercent();
         if (pass == 1 && scanIndex >= volume && underwater != null) {
             int filled = (int) (underwater.scanned() * PROGRESS_BAR_LENGTH / underwater.volume());
-            ITextComponent bar = new TextComponentString(progressBar(filled))
-                    .setStyle(new Style().setColor(TextFormatting.AQUA))
-                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - filled))
-                            .setStyle(new Style().setColor(TextFormatting.DARK_GRAY)));
+            // 动作栏只取无样式文本，颜色必须写进文本中的格式码。
+            String bar = formattedUnderwaterProgressBar(filled);
             player.sendStatusMessage(new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.UNDERWATER.displayName(), totalPlacedCount()), true);
             return;
         }
         if (slimePrevention != null && !slimePrevention.done()) {
             int filled = (int) (slimePrevention.scanned() * PROGRESS_BAR_LENGTH / slimePrevention.volume());
-            ITextComponent bar = new TextComponentString(progressBar(filled))
-                    .setStyle(new Style().setColor(TextFormatting.LIGHT_PURPLE))
-                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - filled))
-                            .setStyle(new Style().setColor(TextFormatting.DARK_GRAY)));
+            String bar = formattedSlimeProgressBar(filled);
             player.sendStatusMessage(new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.SLIME_CHUNKS.displayName(), totalPlacedCount()), true);
             return;
         }
         int passFilled = (int) Math.min(PROGRESS_BAR_LENGTH,
                 scanIndex * PROGRESS_BAR_LENGTH / volume);
-        ITextComponent bar;
-        if (pass == 0) {
-            bar = new TextComponentString(progressBar(passFilled)).setStyle(new Style().setColor(TextFormatting.GRAY))
-                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - passFilled))
-                            .setStyle(new Style().setColor(TextFormatting.DARK_GRAY)));
-        } else {
-            // 第二轮从左向右用绿色覆盖第一轮已经铺满的灰色进度条。
-            bar = new TextComponentString(progressBar(passFilled)).setStyle(new Style().setColor(TextFormatting.GREEN))
-                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - passFilled))
-                            .setStyle(new Style().setColor(TextFormatting.GRAY)));
-        }
+        String bar = formattedProgressBar(pass, passFilled);
         LightingTaskPhase phase = pass == 0 ? LightingTaskPhase.FIRST_PASS : LightingTaskPhase.SECOND_PASS;
         player.sendStatusMessage(new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
                 bar, percent, phase.displayName(), totalPlacedCount()), true);
@@ -487,6 +470,27 @@ final class LightingTask {
         StringBuilder result = new StringBuilder(length);
         for (int i = 0; i < length; i++) result.append('|');
         return result.toString();
+    }
+
+    static String formattedProgressBar(int pass, int filled) {
+        // 第二轮从左向右用绿色覆盖第一轮已经铺满的灰色进度条。
+        TextFormatting filledColor = pass == 0 ? TextFormatting.GRAY : TextFormatting.GREEN;
+        TextFormatting remainingColor = pass == 0 ? TextFormatting.DARK_GRAY : TextFormatting.GRAY;
+        return filledColor + progressBar(filled)
+                + remainingColor + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + TextFormatting.RESET;
+    }
+
+    static String formattedSlimeProgressBar(int filled) {
+        return TextFormatting.LIGHT_PURPLE + progressBar(filled)
+                + TextFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + TextFormatting.RESET;
+    }
+
+    static String formattedUnderwaterProgressBar(int filled) {
+        return TextFormatting.AQUA + progressBar(filled)
+                + TextFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + TextFormatting.RESET;
     }
 
     static final class TickResult {
