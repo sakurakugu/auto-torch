@@ -30,6 +30,7 @@ final class ForgeNetworking {
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
             .named(Identifier.fromNamespaceAndPath(AutoTorch.MOD_ID, "main"))
             .networkProtocolVersion(10)
+            .optional()
             .payloadChannel()
             .play()
             .serverbound()
