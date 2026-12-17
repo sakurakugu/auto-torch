@@ -262,33 +262,22 @@ final class LightingTask {
         int percent = progressPercent();
         if (pass == 1 && scanIndex >= volume && underwater != null) {
             int filled = (int) (underwater.scanned() * PROGRESS_BAR_LENGTH / underwater.volume());
-            Component bar = new TextComponent(progressBar(filled)).withStyle(ChatFormatting.AQUA)
-                    .append(new TextComponent(progressBar(PROGRESS_BAR_LENGTH - filled)).withStyle(ChatFormatting.DARK_GRAY));
+            // 原版动作栏（Fabric）会丢弃组件样式，颜色必须写进文本中的格式码。
+            String bar = formattedUnderwaterProgressBar(filled);
             player.displayClientMessage(new TranslatableComponent(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.UNDERWATER.displayName(), totalPlacedCount()), true);
             return;
         }
         if (slimePrevention != null && !slimePrevention.done()) {
             int filled = (int) (slimePrevention.scanned() * PROGRESS_BAR_LENGTH / slimePrevention.volume());
-            Component bar = new TextComponent(progressBar(filled)).withStyle(ChatFormatting.LIGHT_PURPLE)
-                    .append(new TextComponent(progressBar(PROGRESS_BAR_LENGTH - filled)).withStyle(ChatFormatting.DARK_GRAY));
+            String bar = formattedSlimeProgressBar(filled);
             player.displayClientMessage(new TranslatableComponent(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.SLIME_CHUNKS.displayName(), totalPlacedCount()), true);
             return;
         }
         int passFilled = (int) Math.min(PROGRESS_BAR_LENGTH,
                 scanIndex * PROGRESS_BAR_LENGTH / volume);
-        Component bar;
-        if (pass == 0) {
-            bar = new TextComponent(progressBar(passFilled)).withStyle(ChatFormatting.GRAY)
-                    .append(new TextComponent(progressBar(PROGRESS_BAR_LENGTH - passFilled))
-                            .withStyle(ChatFormatting.DARK_GRAY));
-        } else {
-            // 第二轮从左向右用绿色覆盖第一轮已经铺满的灰色进度条。
-            bar = new TextComponent(progressBar(passFilled)).withStyle(ChatFormatting.GREEN)
-                    .append(new TextComponent(progressBar(PROGRESS_BAR_LENGTH - passFilled))
-                            .withStyle(ChatFormatting.GRAY));
-        }
+        String bar = formattedProgressBar(pass, passFilled);
         LightingTaskPhase phase = pass == 0 ? LightingTaskPhase.FIRST_PASS : LightingTaskPhase.SECOND_PASS;
         player.displayClientMessage(new TranslatableComponent(LightingTaskPhase.PROGRESS_KEY,
                 bar, percent, phase.displayName(), totalPlacedCount()), true);
@@ -475,6 +464,27 @@ final class LightingTask {
         StringBuilder result = new StringBuilder(length);
         for (int i = 0; i < length; i++) result.append('|');
         return result.toString();
+    }
+
+    static String formattedProgressBar(int pass, int filled) {
+        // 第二轮从左向右用绿色覆盖第一轮已经铺满的灰色进度条。
+        ChatFormatting filledColor = pass == 0 ? ChatFormatting.GRAY : ChatFormatting.GREEN;
+        ChatFormatting remainingColor = pass == 0 ? ChatFormatting.DARK_GRAY : ChatFormatting.GRAY;
+        return filledColor + progressBar(filled)
+                + remainingColor + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + ChatFormatting.RESET;
+    }
+
+    static String formattedSlimeProgressBar(int filled) {
+        return ChatFormatting.LIGHT_PURPLE + progressBar(filled)
+                + ChatFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + ChatFormatting.RESET;
+    }
+
+    static String formattedUnderwaterProgressBar(int filled) {
+        return ChatFormatting.AQUA + progressBar(filled)
+                + ChatFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + ChatFormatting.RESET;
     }
 
     static final class TickResult {
