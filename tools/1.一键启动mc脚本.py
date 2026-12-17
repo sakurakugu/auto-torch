@@ -102,7 +102,7 @@ def main(argv=None):
         build_roots = roots or [root]
         gradle_task = "build" if args.task == "all" else f":{args.task}:build"
         for build_root in build_roots:
-            if logic.gradle(build_root, "clean", gradle_task):
+            if logic.gradle(build_root, "clean", gradle_task, "--no-parallel", "--max-workers=1"):
                 raise RuntimeError(f"[{logic.prop(build_root, 'minecraft_version')}] 构建失败。")
         return 0
     if args.task == "all":
