@@ -10,6 +10,12 @@ import com.sakurakugu.autotorch.network.ServerConfigResetPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.client.AutoTorchClient;
@@ -29,11 +35,17 @@ import net.minecraftforge.network.PacketDistributor;
 final class ForgeNetworking {
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
             .named(Identifier.fromNamespaceAndPath(AutoTorch.MOD_ID, "main"))
-            .networkProtocolVersion(10)
+            .networkProtocolVersion(12)
             .optional()
             .payloadChannel()
             .play()
             .serverbound()
+            .addMain(TaskExportRequestPayload.TYPE, TaskExportRequestPayload.STREAM_CODEC, (payload, context) -> {
+                if (context.getSender() != null) TaskExportNetwork.download(context.getSender(), payload);
+            })
+            .addMain(TaskHistoryPayload.TYPE, TaskHistoryPayload.STREAM_CODEC, (payload, context) -> {
+                if (context.getSender() != null) LightingTaskManager.history(context.getSender(), payload.export(), payload.undo());
+            })
             .addMain(StartLightingPayload.TYPE, StartLightingPayload.STREAM_CODEC, (payload, context) -> {
                 if (context.getSender() != null) LightingTaskManager.start(context.getSender(), payload);
             })
@@ -54,6 +66,10 @@ final class ForgeNetworking {
                         LightingTaskManager.status(context.getSender()));
             })
             .clientbound()
+            .addMain(TaskExportPayload.TYPE, TaskExportPayload.STREAM_CODEC, (payload, context) ->
+                    TaskExportClient.receive(payload))
+            .addMain(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC, (payload, context) ->
+                    TaskExportClient.receive(payload))
             .addMain(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC, (payload, context) ->
                     ServerConfigState.update(payload))
             .addMain(OpenServerConfigScreenPayload.TYPE, OpenServerConfigScreenPayload.STREAM_CODEC,
@@ -70,6 +86,7 @@ final class ForgeNetworking {
     }
 
     static void initialize() {
+        TaskExportNetwork.installSender(ForgeNetworking::sendToPlayer);
     }
 
     static void sendToServer(CustomPacketPayload payload) {

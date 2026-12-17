@@ -10,6 +10,11 @@ import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.server.LightingTaskManager;
@@ -40,16 +45,22 @@ public final class AutoTorchFabric implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 AutoTorchServerCommands.register(dispatcher, ServerConfigNetwork::broadcast));
         ServerConfigNetwork.installSender((player, payload) -> ServerPlayNetworking.send(player, payload));
+        TaskExportNetwork.installSender(ServerPlayNetworking::send);
         serverConfig = new TomlConfigBackend(
                 FabricLoader.getInstance().getConfigDir().resolve("autotorch-server.toml"),
                 ConfigDefinitions.SERVER);
         ServerConfig.install(serverConfig);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> closeServerConfig());
+        ServerLifecycleEvents.SERVER_STOPPING.register(LightingTaskManager::stop);
 
         PayloadTypeRegistry.serverboundPlay().register(StartLightingPayload.TYPE, StartLightingPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(CancelLightingPayload.TYPE, CancelLightingPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SetSelectionToolPayload.TYPE, SetSelectionToolPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(TaskStatusRequestPayload.TYPE, TaskStatusRequestPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TaskHistoryPayload.TYPE, TaskHistoryPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TaskExportRequestPayload.TYPE, TaskExportRequestPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(TaskExportPayload.TYPE, TaskExportPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ServerConfigSetPayload.TYPE, ServerConfigSetPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ServerConfigResetPayload.TYPE, ServerConfigResetPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC);
@@ -63,6 +74,10 @@ public final class AutoTorchFabric implements ModInitializer {
                 (payload, context) -> LightingTaskManager.start(context.player(), payload));
         ServerPlayNetworking.registerGlobalReceiver(CancelLightingPayload.TYPE,
                 (payload, context) -> LightingTaskManager.cancel(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(TaskHistoryPayload.TYPE,
+                (payload, context) -> LightingTaskManager.history(context.player(), payload.export(), payload.undo()));
+        ServerPlayNetworking.registerGlobalReceiver(TaskExportRequestPayload.TYPE,
+                (payload, context) -> TaskExportNetwork.download(context.player(), payload));
         ServerPlayNetworking.registerGlobalReceiver(SetSelectionToolPayload.TYPE,
                 (payload, context) -> SelectionToolEvents.setEnabled(context.player(), payload.enabled(), payload.toolItem()));
         ServerPlayNetworking.registerGlobalReceiver(ServerConfigSetPayload.TYPE,

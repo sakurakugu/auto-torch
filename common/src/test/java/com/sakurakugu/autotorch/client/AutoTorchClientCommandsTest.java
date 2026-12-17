@@ -115,6 +115,10 @@ class AutoTorchClientCommandsTest {
         child(task, "start");
         child(task, "cancel");
         child(task, "status");
+        child(task, "export");
+        child(task, "undo");
+        child(task, "export_undo");
+        assertNotNull(child(child(task, "save"), "exportId").getCommand());
     }
 
     private static void assertToggle(CommandNode<Object> parent) {
