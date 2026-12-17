@@ -13,6 +13,8 @@ public final class ServerConfigState {
     private static volatile ServerConfigPayload config = ServerConfigPayload.defaults();
     /** 每次服务端同步自增，界面据此刷新滑动条等控件。 */
     private static volatile long revision;
+    /** 当前连接是否收到过服务端的 Auto Torch 同步，未确认前禁用所有需要服务端的交互。 */
+    private static volatile boolean serverAvailable;
 
     private ServerConfigState() {
     }
@@ -54,7 +56,17 @@ public final class ServerConfigState {
         return defaultValue(definition);
     }
 
-    public static void update(ServerConfigPayload value) { config = value; revision++; }
+    public static void update(ServerConfigPayload value) { config = value; serverAvailable = true; revision++; }
+
+    /** 是否已从当前服务端收到 Auto Torch 配置同步。 */
+    public static boolean isServerAvailable() {
+        return serverAvailable;
+    }
+
+    /** 离开世界或断开连接时清空服务端可用状态，等待下一次配置同步重新确认。 */
+    public static void resetServerAvailability() {
+        serverAvailable = false;
+    }
 
     public static long revision() { return revision; }
 

@@ -67,6 +67,18 @@ public final class AutoTorchFabric implements ModInitializer {
                     ServerPlayNetworking.send(player, payload.id(), response);
                 }));
 
+        // 1.16.5 此前漏注册管理员配置界面请求的接收器，导致 set/reset 载荷被静默丢弃。
+        ServerPlayNetworking.registerGlobalReceiver(ServerConfigSetPayload.ID,
+                (server, player, handler, buffer, sender) -> {
+                    ServerConfigSetPayload payload = ServerConfigSetPayload.decode(buffer);
+                    server.execute(() -> ServerConfigNetwork.handleSet(player, payload));
+                });
+        ServerPlayNetworking.registerGlobalReceiver(ServerConfigResetPayload.ID,
+                (server, player, handler, buffer, sender) -> {
+                    ServerConfigResetPayload payload = ServerConfigResetPayload.decode(buffer);
+                    server.execute(() -> ServerConfigNetwork.handleReset(player, payload));
+                });
+
         ServerTickEvents.END_SERVER_TICK.register(LightingTaskManager::onServerTick);
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) ->
                 player instanceof ServerPlayer

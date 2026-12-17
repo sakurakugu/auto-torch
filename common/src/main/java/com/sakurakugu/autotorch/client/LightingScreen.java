@@ -275,7 +275,8 @@ public final class LightingScreen extends LegacyScreen {
     }
 
     private void updateTaskButtonAvailability() {
-        boolean enabled = ServerConfigState.lightingTaskEnabled();
+        boolean serverAvailable = ServerConfigState.isServerAvailable();
+        boolean enabled = serverAvailable && ServerConfigState.lightingTaskEnabled();
         if (startTaskButton != null) startTaskButton.active = enabled;
         if (cancelTaskButton != null) cancelTaskButton.active = enabled;
     }
@@ -650,6 +651,7 @@ public final class LightingScreen extends LegacyScreen {
     }
 
     private void startTask() {
+        if (!ServerConfigState.isServerAvailable()) return;
         try {
             AreaZone selection = SelectionState.lightingZone();
             if (selection == null) {

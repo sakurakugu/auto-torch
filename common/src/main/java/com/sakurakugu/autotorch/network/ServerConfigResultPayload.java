@@ -17,13 +17,13 @@ public record ServerConfigResultPayload(boolean success, String messageKey, Stri
     }
 
     private ServerConfigResultPayload(FriendlyByteBuf buffer) {
-        this(buffer.readBoolean(), buffer.readUtf(), buffer.readUtf());
+        this(buffer.readBoolean(), buffer.readUtf(32767), buffer.readUtf(32767));
     }
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeBoolean(success);
-        buffer.writeUtf(messageKey);
-        buffer.writeUtf(detail);
+        buffer.writeUtf(messageKey, 32767);
+        buffer.writeUtf(detail, 32767);
     }
 
     @Override
