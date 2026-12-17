@@ -11,8 +11,6 @@ import java.util.stream.Collectors;
 import com.sakurakugu.autotorch.AutoTorchRules;
 import com.sakurakugu.autotorch.network.AreaZone;
 import com.sakurakugu.autotorch.network.LightingTaskPhase;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.EnumFacing;
@@ -272,10 +270,8 @@ final class LightingTask {
         int percent = progressPercent();
         if (pass == 1 && scanIndex >= volume && underwater != null) {
             int filled = (int) (underwater.scanned() * PROGRESS_BAR_LENGTH / underwater.volume());
-            ITextComponent bar = new TextComponentString(progressBar(filled))
-                    .setStyle(new Style().setColor(TextFormatting.AQUA))
-                    .appendSibling(new TextComponentString(progressBar(PROGRESS_BAR_LENGTH - filled))
-                            .setStyle(new Style().setColor(TextFormatting.DARK_GRAY)));
+            // 动作栏只取无样式文本，颜色必须写进文本中的格式码。
+            String bar = formattedUnderwaterProgressBar(filled);
             LightingTaskManager.sendSystemMessage(player, new TextComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.UNDERWATER.displayName(), totalPlacedCount()), true);
             return;
@@ -488,6 +484,12 @@ final class LightingTask {
         TextFormatting remainingColor = pass == 0 ? TextFormatting.DARK_GRAY : TextFormatting.GRAY;
         return filledColor + progressBar(filled)
                 + remainingColor + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + TextFormatting.RESET;
+    }
+
+    static String formattedUnderwaterProgressBar(int filled) {
+        return TextFormatting.AQUA + progressBar(filled)
+                + TextFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
                 + TextFormatting.RESET;
     }
 
