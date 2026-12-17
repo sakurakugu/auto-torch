@@ -10,10 +10,13 @@ import com.sakurakugu.autotorch.network.ServerConfigResetPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.StartLightingPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.server.LightingTaskManager;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
 import com.sakurakugu.autotorch.server.AutoTorchServerCommands;
 import com.sakurakugu.autotorch.server.SelectionToolEvents;
 import com.sakurakugu.autotorch.server.ServerConfig;
@@ -41,11 +44,13 @@ public final class AutoTorchFabric implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 AutoTorchServerCommands.register(dispatcher, ServerConfigNetwork::broadcast));
         ServerConfigNetwork.installSender(AutoTorchFabric::sendToPlayer);
+        TaskExportNetwork.installSender(AutoTorchFabric::sendToPlayer);
         serverConfig = new TomlConfigBackend(
                 FabricLoader.getInstance().getConfigDir().resolve("autotorch-server.toml"),
                 ConfigDefinitions.SERVER);
         ServerConfig.install(serverConfig);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> closeServerConfig());
+        ServerLifecycleEvents.SERVER_STOPPING.register(LightingTaskManager::stop);
 
         ServerPlayNetworking.registerGlobalReceiver(StartLightingPayload.ID,
                 (server, player, handler, buffer, sender) -> {
@@ -55,6 +60,16 @@ public final class AutoTorchFabric implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(CancelLightingPayload.ID,
                 (server, player, handler, buffer, sender) ->
                         server.execute(() -> LightingTaskManager.cancel(player)));
+        ServerPlayNetworking.registerGlobalReceiver(TaskHistoryPayload.ID,
+                (server, player, handler, buffer, sender) -> {
+                    TaskHistoryPayload payload = TaskHistoryPayload.decode(buffer);
+                    server.execute(() -> LightingTaskManager.history(player, payload.export(), payload.undo()));
+                });
+        ServerPlayNetworking.registerGlobalReceiver(TaskExportRequestPayload.ID,
+                (server, player, handler, buffer, sender) -> {
+                    TaskExportRequestPayload payload = TaskExportRequestPayload.decode(buffer);
+                    server.execute(() -> TaskExportNetwork.download(player, payload));
+                });
         ServerPlayNetworking.registerGlobalReceiver(SetSelectionToolPayload.ID,
                 (server, player, handler, buffer, sender) -> {
                     SetSelectionToolPayload payload = SetSelectionToolPayload.decode(buffer);
