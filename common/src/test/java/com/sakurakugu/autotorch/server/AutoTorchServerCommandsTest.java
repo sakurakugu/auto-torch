@@ -53,6 +53,10 @@ class AutoTorchServerCommandsTest {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         AutoTorchServerCommands.register(dispatcher);
         AutoTorchClientCommands.register(dispatcher);
+        CommandNode<CommandSourceStack> task = child(child(dispatcher.getRoot(), "autotorch"), "task");
+        assertNotNull(child(task, "export").getCommand());
+        assertNotNull(child(task, "undo").getCommand());
+        assertNotNull(child(task, "export_undo").getCommand());
 
         Suggestions suggestions = dispatcher.getCompletionSuggestions(
                 dispatcher.parse("autotorch serverconfig get ", source())).join();

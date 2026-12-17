@@ -36,6 +36,8 @@ public final class AutoTorchForge {
                 ServerConfigNetwork::broadcast));
 
         MinecraftForge.EVENT_BUS.addListener(this::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.fml.event.server.FMLServerStoppingEvent event) ->
+                LightingTaskManager.stop(event.getServer()));
         MinecraftForge.EVENT_BUS.addListener(this::onLeftClick);
         MinecraftForge.EVENT_BUS.addListener(this::onRightClick);
         MinecraftForge.EVENT_BUS.addListener(this::onLogout);

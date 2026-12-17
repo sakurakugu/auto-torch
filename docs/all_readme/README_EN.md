@@ -111,7 +111,7 @@ When contributing a translation, submit the `.json` file in a pull request targe
 - The mod first prefers placing a torch beneath a dark position. If that is not possible, it randomly searches nearby for a valid position. Only loaded chunks are processed; chunks are never force-loaded.
 - Area lighting runs in four stages: slime prevention (slime chunks) first, then two land-lighting passes, and underwater lighting last.
 - Underwater lighting defaults to sea lanterns. Select the light source and excluded biomes in All Settings. Ocean biomes are excluded by default. Lanterns cannot be waterlogged in Minecraft 1.14.4.
-- Each player can have only one task at a time. A new task replaces the old one.
+- Each player can have only one task at a time. A new task replaces the old one, and the previous task can be exported or reverted (JSON).
 
 ## Configuration Files
 
