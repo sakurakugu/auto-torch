@@ -25,19 +25,21 @@ final class SlimePreventionPass {
     private final ItemBlock item;
     private final Block block;
     private final boolean consume;
+    private final LightingTaskResult history;
     private long scanned;
     private int placed;
     private int skippedUnloaded;
     private int blocked;
 
     SlimePreventionPass(WorldServer level, AreaZone selection, int minY, int maxY,
-            AreaZoneIndex exclusions, ItemBlock item, boolean consume) {
+            AreaZoneIndex exclusions, ItemBlock item, boolean consume, LightingTaskResult history) {
         this.level = level;
         this.exclusions = exclusions;
         this.item = item;
         // 1.7.10 没有方块状态，按放置物品对应方块的默认元数据（0）放置。
         this.block = item.field_150939_a;
         this.consume = consume;
+        this.history = history;
         area = new SlimePreventionArea(selection, minY, maxY,
                 (x, z) -> SlimeSpawnRules.isSlimeChunk(x, z, level.getSeed()));
     }
@@ -70,10 +72,14 @@ final class SlimePreventionPass {
             if (consume && !hasItem(player)) {
                 return new Result(scans, placements, true);
             }
-            if (!WorldAccess.setBlock(level, pos, block, SlimeSpawnRules.preventionMetadata(), UPDATE_ALL)) {
+            int metadata = SlimeSpawnRules.preventionMetadata();
+            Block beforeBlock = WorldAccess.block(level, pos);
+            int beforeMeta = level.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+            if (!WorldAccess.setBlock(level, pos, block, metadata, UPDATE_ALL)) {
                 blocked++;
                 continue;
             }
+            history.record(pos, beforeBlock, beforeMeta, block, metadata, item, consume, "slime_prevention");
             if (consume) {
                 consumeItem(player);
             }

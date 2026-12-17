@@ -49,6 +49,7 @@ final class LightingTask {
     private final SlimePreventionPass slimePrevention;
     private final Random random;
     private final UnderwaterLightingPass underwater;
+    final LightingTaskResult result;
     private final Map<Long, List<BlockPos>> placedByCell = new HashMap<>();
 
     // scanIndex 在当前扫描轮次中的位置；第二轮会缩短间距以补齐遗漏暗区。
@@ -97,14 +98,15 @@ final class LightingTask {
         this.ticksUntilProgressUpdate = progressUpdateIntervalTicks;
         // 排除区可能位于原选区外、扩展后的区块内，因此不再按原选区预先裁剪。
         this.exclusions = new AreaZoneIndex(exclusions);
+        this.result = new LightingTaskResult(level, playerId, selection, exclusions);
         this.slimePrevention = preventSlimes && slimePreventionItem != null
                 && level.provider.dimensionId == 0
                 ? new SlimePreventionPass(level, selection, scanMin.getY(), scanMax.getY(),
-                        this.exclusions, slimePreventionItem, consumeTorches) : null;
+                        this.exclusions, slimePreventionItem, consumeTorches, result) : null;
 
         this.underwater = lightUnderwater ? new UnderwaterLightingPass(level, selection, scanMin, scanMax,
                 this.exclusions, underwaterItem, underwaterExcludedBiomes, lightThreshold,
-                undergroundOnly, consumeTorches, shallowUnderwater, configuredSpacing) : null;
+                undergroundOnly, consumeTorches, shallowUnderwater, configuredSpacing, result) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()
@@ -191,10 +193,15 @@ final class LightingTask {
                 return finish(player, "message.autotorch.out_of_torches", scannedThisTick, placedThisTick,
                         placementName(), placed);
             }
-            // 1.7.10 没有方块状态，按放置物品对应方块的默认元数据（0）放置。
-            if (!WorldAccess.setBlock(level, torchPos, placementItem.field_150939_a, 0, UPDATE_ALL)) {
+            // 1.7.10 没有方块状态，按放置物品对应方块的默认元数据（0）放置，同时记录放置前的方块与元数据。
+            Block beforeBlock = WorldAccess.block(level, torchPos);
+            int beforeMeta = level.getBlockMetadata(torchPos.getX(), torchPos.getY(), torchPos.getZ());
+            Block afterBlock = placementItem.field_150939_a;
+            if (!WorldAccess.setBlock(level, torchPos, afterBlock, 0, UPDATE_ALL)) {
                 continue;
             }
+            result.record(torchPos, beforeBlock, beforeMeta, afterBlock, 0, placementItem, consumeTorches,
+                    pass == 0 ? "first_pass" : "second_pass");
             if (consumeTorches) {
                 consumeTorch(player);
             }
@@ -307,6 +314,7 @@ final class LightingTask {
             int placedThisTick,
             Object... messageArguments
     ) {
+        result.status = messageKey;
         LightingTaskManager.sendSystemMessage(player, new ChatComponentText(""), true);
         reportAdditionalPasses(player);
         LightingTaskManager.sendSystemMessage(player, new ChatComponentTranslation(messageKey, messageArguments));

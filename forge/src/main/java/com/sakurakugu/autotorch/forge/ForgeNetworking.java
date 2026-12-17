@@ -7,10 +7,12 @@ import com.sakurakugu.autotorch.client.AutoTorchClientCommands;
 import com.sakurakugu.autotorch.client.LightOverlayState;
 import com.sakurakugu.autotorch.client.ServerConfigScreen;
 import com.sakurakugu.autotorch.client.ServerConfigState;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.*;
 import com.sakurakugu.autotorch.server.LightingTaskManager;
 import com.sakurakugu.autotorch.server.SelectionToolEvents;
 import com.sakurakugu.autotorch.server.ServerConfigNetwork;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -37,7 +39,7 @@ final class ForgeNetworking {
     }
 
     static void initialize() {
-        // 0~5 号消息与旧版保持一致，新增消息追加在后面。
+        // 0~10 号消息与旧版保持一致，新增消息追加在后面。
         CHANNEL.registerMessage(StartHandler.class, StartMessage.class, 0, Side.SERVER);
         CHANNEL.registerMessage(CancelHandler.class, CancelMessage.class, 1, Side.SERVER);
         CHANNEL.registerMessage(SelectionHandler.class, SelectionMessage.class, 2, Side.SERVER);
@@ -50,8 +52,14 @@ final class ForgeNetworking {
         CHANNEL.registerMessage(ConfigResultHandler.class, ConfigResultMessage.class, 9, Side.CLIENT);
         // 10 号消息在登录时把世界种子同步给客户端，供光照显示复现史莱姆区块。
         CHANNEL.registerMessage(WorldSeedHandler.class, WorldSeedMessage.class, 10, Side.CLIENT);
-        // 服务端广播服务端配置时复用本类的发送出口。
+        // 11~14 号消息负责任务记录的导出通知、分块下载与撤回请求。
+        CHANNEL.registerMessage(HistoryHandler.class, HistoryMessage.class, 11, Side.SERVER);
+        CHANNEL.registerMessage(ExportRequestHandler.class, ExportRequestMessage.class, 12, Side.SERVER);
+        CHANNEL.registerMessage(ExportHandler.class, ExportMessage.class, 13, Side.CLIENT);
+        CHANNEL.registerMessage(ExportChunkHandler.class, ExportChunkMessage.class, 14, Side.CLIENT);
+        // 服务端广播服务端配置与导出回调时复用本类的发送出口。
         ServerConfigNetwork.installSender(ForgeNetworking::sendToPlayer);
+        TaskExportNetwork.installSender(ForgeNetworking::sendToPlayer);
     }
 
     static void sendToServer(AutoTorchPayload payload) {
@@ -61,6 +69,8 @@ final class ForgeNetworking {
         else if (payload instanceof TaskStatusRequestPayload) CHANNEL.sendToServer(new StatusRequestMessage((TaskStatusRequestPayload) payload));
         else if (payload instanceof ServerConfigSetPayload) CHANNEL.sendToServer(new SetConfigMessage((ServerConfigSetPayload) payload));
         else if (payload instanceof ServerConfigResetPayload) CHANNEL.sendToServer(new ResetConfigMessage((ServerConfigResetPayload) payload));
+        else if (payload instanceof TaskHistoryPayload) CHANNEL.sendToServer(new HistoryMessage((TaskHistoryPayload) payload));
+        else if (payload instanceof TaskExportRequestPayload) CHANNEL.sendToServer(new ExportRequestMessage((TaskExportRequestPayload) payload));
     }
 
     static void sendToPlayer(EntityPlayerMP player, AutoTorchPayload payload) {
@@ -69,6 +79,8 @@ final class ForgeNetworking {
         else if (payload instanceof OpenServerConfigScreenPayload) CHANNEL.sendTo(new OpenScreenMessage((OpenServerConfigScreenPayload) payload), player);
         else if (payload instanceof ServerConfigResultPayload) CHANNEL.sendTo(new ConfigResultMessage((ServerConfigResultPayload) payload), player);
         else if (payload instanceof WorldSeedPayload) CHANNEL.sendTo(new WorldSeedMessage((WorldSeedPayload) payload), player);
+        else if (payload instanceof TaskExportPayload) CHANNEL.sendTo(new ExportMessage((TaskExportPayload) payload), player);
+        else if (payload instanceof TaskExportChunkPayload) CHANNEL.sendTo(new ExportChunkMessage((TaskExportChunkPayload) payload), player);
     }
 
     static void drainServerTasks() { drain(SERVER_TASKS); }
@@ -100,6 +112,10 @@ final class ForgeNetworking {
     public static final class ResetConfigMessage extends Message<ServerConfigResetPayload> { public ResetConfigMessage() {} ResetConfigMessage(ServerConfigResetPayload p){super(p);} ServerConfigResetPayload decode(PacketBuffer b){return ServerConfigResetPayload.decode(b);} void encode(ServerConfigResetPayload p,PacketBuffer b){p.write(b);} }
     public static final class ConfigResultMessage extends Message<ServerConfigResultPayload> { public ConfigResultMessage() {} ConfigResultMessage(ServerConfigResultPayload p){super(p);} ServerConfigResultPayload decode(PacketBuffer b){return ServerConfigResultPayload.decode(b);} void encode(ServerConfigResultPayload p,PacketBuffer b){p.write(b);} }
     public static final class WorldSeedMessage extends Message<WorldSeedPayload> { public WorldSeedMessage() {} WorldSeedMessage(WorldSeedPayload p){super(p);} WorldSeedPayload decode(PacketBuffer b){return WorldSeedPayload.decode(b);} void encode(WorldSeedPayload p,PacketBuffer b){p.write(b);} }
+    public static final class HistoryMessage extends Message<TaskHistoryPayload> { public HistoryMessage() {} HistoryMessage(TaskHistoryPayload p){super(p);} TaskHistoryPayload decode(PacketBuffer b){return TaskHistoryPayload.decode(b);} void encode(TaskHistoryPayload p,PacketBuffer b){p.write(b);} }
+    public static final class ExportRequestMessage extends Message<TaskExportRequestPayload> { public ExportRequestMessage() {} ExportRequestMessage(TaskExportRequestPayload p){super(p);} TaskExportRequestPayload decode(PacketBuffer b){return TaskExportRequestPayload.decode(b);} void encode(TaskExportRequestPayload p,PacketBuffer b){p.write(b);} }
+    public static final class ExportMessage extends Message<TaskExportPayload> { public ExportMessage() {} ExportMessage(TaskExportPayload p){super(p);} TaskExportPayload decode(PacketBuffer b){return TaskExportPayload.decode(b);} void encode(TaskExportPayload p,PacketBuffer b){p.write(b);} }
+    public static final class ExportChunkMessage extends Message<TaskExportChunkPayload> { public ExportChunkMessage() {} ExportChunkMessage(TaskExportChunkPayload p){super(p);} TaskExportChunkPayload decode(PacketBuffer b){return TaskExportChunkPayload.decode(b);} void encode(TaskExportChunkPayload p,PacketBuffer b){p.write(b);} }
 
     /** 服务端消息在服务器线程执行，避免直接触碰世界状态。 */
     public static final class StartHandler implements IMessageHandler<StartMessage, IMessage> { public IMessage onMessage(StartMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> LightingTaskManager.start(p,m.payload)); return null; } }
@@ -108,6 +124,8 @@ final class ForgeNetworking {
     public static final class StatusRequestHandler implements IMessageHandler<StatusRequestMessage, IMessage> { public IMessage onMessage(StatusRequestMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> sendToPlayer(p, LightingTaskManager.status(p))); return null; } }
     public static final class SetConfigHandler implements IMessageHandler<SetConfigMessage, IMessage> { public IMessage onMessage(SetConfigMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> ServerConfigNetwork.handleSet(p, m.payload)); return null; } }
     public static final class ResetConfigHandler implements IMessageHandler<ResetConfigMessage, IMessage> { public IMessage onMessage(ResetConfigMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> ServerConfigNetwork.handleReset(p, m.payload)); return null; } }
+    public static final class HistoryHandler implements IMessageHandler<HistoryMessage, IMessage> { public IMessage onMessage(HistoryMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> LightingTaskManager.history(p, m.payload.export(), m.payload.undo())); return null; } }
+    public static final class ExportRequestHandler implements IMessageHandler<ExportRequestMessage, IMessage> { public IMessage onMessage(ExportRequestMessage m, MessageContext c){ EntityPlayerMP p=c.getServerHandler().playerEntity; SERVER_TASKS.add(() -> TaskExportNetwork.download(p, m.payload)); return null; } }
 
     /** 客户端消息在客户端线程执行；打开界面要等 tick 阶段，避免在收包线程直接切屏。 */
     public static final class ConfigHandler implements IMessageHandler<ConfigMessage, IMessage> { public IMessage onMessage(ConfigMessage m, MessageContext c){ CLIENT_TASKS.add(() -> ServerConfigState.update(m.payload)); return null; } }
@@ -115,4 +133,6 @@ final class ForgeNetworking {
     public static final class OpenScreenHandler implements IMessageHandler<OpenScreenMessage, IMessage> { public IMessage onMessage(OpenScreenMessage m, MessageContext c){ CLIENT_TASKS.add(AutoTorchClient::requestOpenServerConfigScreen); return null; } }
     public static final class ConfigResultHandler implements IMessageHandler<ConfigResultMessage, IMessage> { public IMessage onMessage(ConfigResultMessage m, MessageContext c){ CLIENT_TASKS.add(() -> ServerConfigScreen.receiveResult(m.payload)); return null; } }
     public static final class WorldSeedHandler implements IMessageHandler<WorldSeedMessage, IMessage> { public IMessage onMessage(WorldSeedMessage m, MessageContext c){ CLIENT_TASKS.add(() -> LightOverlayState.setWorldSeed(m.payload.seed())); return null; } }
+    public static final class ExportHandler implements IMessageHandler<ExportMessage, IMessage> { public IMessage onMessage(ExportMessage m, MessageContext c){ CLIENT_TASKS.add(() -> TaskExportClient.receive(m.payload)); return null; } }
+    public static final class ExportChunkHandler implements IMessageHandler<ExportChunkMessage, IMessage> { public IMessage onMessage(ExportChunkMessage m, MessageContext c){ CLIENT_TASKS.add(() -> TaskExportClient.receive(m.payload)); return null; } }
 }
