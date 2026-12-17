@@ -157,7 +157,9 @@ public final class AutoTorchClient {
         if (minecraft.level == null) {
             LightOverlayState.setWorldSeedUnavailable();
             selectionToolSyncedLevel = null;
-        } else if (minecraft.player != null && (minecraft.level != selectionToolSyncedLevel
+            // 断开连接后必须等新服务端重新同步，不能沿用上一个服务器的可用状态。
+            ServerConfigState.resetServerAvailability();
+        } else if (ServerConfigState.isServerAvailable() && minecraft.player != null && (minecraft.level != selectionToolSyncedLevel
                 || enabled != selectionToolSyncedEnabled || !item.equals(selectionToolSyncedItem))) {
             PlatformNetworking.sendToServer(
                     new SetSelectionToolPayload(enabled, item));
