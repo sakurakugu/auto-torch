@@ -27,6 +27,8 @@ class AutoTorchServerCommandsTest {
 
         CommandNode<CommandSourceStack> root = child(dispatcher.getRoot(), "autotorch");
         child(root, "help");
+        // 旧版 Forge 的聊天栏另存为链接会落到服务端，这里必须有对应的转发命令。
+        assertNotNull(child(child(child(root, "task"), "save"), "exportId").getCommand());
         CommandNode<CommandSourceStack> serverConfig = child(root, "serverconfig");
         assertNotNull(child(serverConfig, "gui").getCommand());
         child(child(serverConfig, "get"), "key");

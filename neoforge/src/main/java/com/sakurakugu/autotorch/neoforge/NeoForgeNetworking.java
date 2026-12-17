@@ -11,6 +11,7 @@ import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.server.TaskExportNetwork;
@@ -35,7 +36,7 @@ final class NeoForgeNetworking {
 
     static void register(RegisterPayloadHandlersEvent event) {
         TaskExportNetwork.installSender((player, payload) -> player.connection.send(payload));
-        PayloadRegistrar registrar = event.registrar("12").optional();
+        PayloadRegistrar registrar = event.registrar("13").optional();
         registrar.playToServer(TaskExportRequestPayload.TYPE, TaskExportRequestPayload.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) TaskExportNetwork.download(player, payload);
         });
@@ -43,6 +44,8 @@ final class NeoForgeNetworking {
                 TaskExportClient.receive(payload));
         registrar.playToClient(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC, (payload, context) ->
                 TaskExportClient.receive(payload));
+        registrar.playToClient(TaskExportOpenPayload.TYPE, TaskExportOpenPayload.STREAM_CODEC, (payload, context) ->
+                TaskExportClient.open(payload.id()));
         registrar.playToServer(TaskHistoryPayload.TYPE, TaskHistoryPayload.STREAM_CODEC, (payload, context) -> {
             if (context.player() instanceof ServerPlayer player) LightingTaskManager.history(player, payload.export(), payload.undo());
         });

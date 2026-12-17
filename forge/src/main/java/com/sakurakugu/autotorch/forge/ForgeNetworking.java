@@ -12,6 +12,7 @@ import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.server.TaskExportNetwork;
@@ -35,7 +36,7 @@ import net.minecraftforge.network.PacketDistributor;
 final class ForgeNetworking {
     private static final Channel<CustomPacketPayload> CHANNEL = ChannelBuilder
             .named(ResourceLocation.tryBuild(AutoTorch.MOD_ID, "main"))
-            .networkProtocolVersion(12)
+            .networkProtocolVersion(13)
             .optional()
             .payloadChannel()
             .play()
@@ -70,6 +71,8 @@ final class ForgeNetworking {
                     TaskExportClient.receive(payload))
             .addMain(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC, (payload, context) ->
                     TaskExportClient.receive(payload))
+            .addMain(TaskExportOpenPayload.TYPE, TaskExportOpenPayload.STREAM_CODEC, (payload, context) ->
+                    TaskExportClient.open(payload.id()))
             .addMain(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC, (payload, context) ->
                     ServerConfigState.update(payload))
             .addMain(OpenServerConfigScreenPayload.TYPE, OpenServerConfigScreenPayload.STREAM_CODEC,

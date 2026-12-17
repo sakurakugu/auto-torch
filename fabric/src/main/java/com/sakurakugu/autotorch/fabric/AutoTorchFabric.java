@@ -12,6 +12,7 @@ import com.sakurakugu.autotorch.network.StartLightingPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.server.TaskExportNetwork;
@@ -62,6 +63,7 @@ public final class AutoTorchFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(TaskExportRequestPayload.TYPE, TaskExportRequestPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(TaskExportPayload.TYPE, TaskExportPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(TaskExportChunkPayload.TYPE, TaskExportChunkPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(TaskExportOpenPayload.TYPE, TaskExportOpenPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(ServerConfigSetPayload.TYPE, ServerConfigSetPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(ServerConfigResetPayload.TYPE, ServerConfigResetPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC);
