@@ -10,11 +10,14 @@ import com.sakurakugu.autotorch.client.LightOverlayState;
 import com.sakurakugu.autotorch.client.SelectionRenderer;
 import com.sakurakugu.autotorch.client.ServerConfigScreen;
 import com.sakurakugu.autotorch.client.ServerConfigState;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.config.ConfigDefinitions;
 import com.sakurakugu.autotorch.network.OpenServerConfigScreenPayload;
 import com.sakurakugu.autotorch.network.PlatformNetworking;
 import com.sakurakugu.autotorch.network.ServerConfigPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -92,6 +95,16 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
                 (minecraft, handler, buffer, sender) -> {
                     TaskStatusPayload payload = TaskStatusPayload.decode(buffer);
                     minecraft.execute(() -> AutoTorchClientCommands.receiveTaskStatus(payload));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportPayload.ID,
+                (minecraft, handler, buffer, sender) -> {
+                    TaskExportPayload payload = TaskExportPayload.decode(buffer);
+                    minecraft.execute(() -> TaskExportClient.receive(payload));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportChunkPayload.ID,
+                (minecraft, handler, buffer, sender) -> {
+                    TaskExportChunkPayload payload = TaskExportChunkPayload.decode(buffer);
+                    minecraft.execute(() -> TaskExportClient.receive(payload));
                 });
         ClientPlayNetworking.registerGlobalReceiver(WorldSeedPayload.ID,
                 (minecraft, handler, buffer, sender) -> {

@@ -11,6 +11,12 @@ import com.sakurakugu.autotorch.network.ServerConfigResetPayload;
 import com.sakurakugu.autotorch.network.OpenServerConfigScreenPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.client.AutoTorchClient;
@@ -31,7 +37,7 @@ import net.minecraftforge.fml.network.simple.SimpleChannel;
 import java.util.Optional;
 
 final class ForgeNetworking {
-    private static final String PROTOCOL_VERSION = "10";
+    private static final String PROTOCOL_VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(AutoTorch.MOD_ID + ":main"),
             () -> PROTOCOL_VERSION,
@@ -131,6 +137,37 @@ final class ForgeNetworking {
                     context.enqueueWork(() -> LightOverlayState.setWorldSeed(payload.seed()));
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, TaskHistoryPayload.class,
+                TaskHistoryPayload::write, TaskHistoryPayload::decode, (payload, supplier) -> {
+                    NetworkEvent.Context context = supplier.get();
+                    context.enqueueWork(() -> {
+                        if (context.getSender() != null) {
+                            LightingTaskManager.history(context.getSender(), payload.export(), payload.undo());
+                        }
+                    });
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(12, TaskExportRequestPayload.class,
+                TaskExportRequestPayload::write, TaskExportRequestPayload::decode, (payload, supplier) -> {
+                    NetworkEvent.Context context = supplier.get();
+                    context.enqueueWork(() -> {
+                        if (context.getSender() != null) TaskExportNetwork.download(context.getSender(), payload);
+                    });
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(13, TaskExportPayload.class,
+                TaskExportPayload::write, TaskExportPayload::decode, (payload, supplier) -> {
+                    NetworkEvent.Context context = supplier.get();
+                    context.enqueueWork(() -> TaskExportClient.receive(payload));
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(14, TaskExportChunkPayload.class,
+                TaskExportChunkPayload::write, TaskExportChunkPayload::decode, (payload, supplier) -> {
+                    NetworkEvent.Context context = supplier.get();
+                    context.enqueueWork(() -> TaskExportClient.receive(payload));
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        TaskExportNetwork.installSender(ForgeNetworking::sendToPlayer);
     }
 
     static void sendToServer(AutoTorchPayload payload) {
