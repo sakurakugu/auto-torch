@@ -19,6 +19,11 @@ import org.lwjgl.glfw.GLFW;
 
 /** 客户端入口，处理快捷键、选区交互以及选区边框的渲染事件。 */
 public final class AutoTorchClient {
+    static {
+        // 旧版客户端入口静态设置 java.awt.headless=true，而 AWT 的 headless 状态会在首次访问时缓存；
+        // 在主菜单前关闭 headless，供导出功能的 AWT 原生保存对话框使用。
+        System.setProperty("java.awt.headless", "false");
+    }
     private static volatile boolean openServerConfigRequested;
     private static boolean openScreenRequested;
     private Level selectionToolSyncedLevel;

@@ -84,9 +84,10 @@ public final class TaskExportClient {
         }
         choosing = true;
         Minecraft minecraft = Minecraft.getInstance();
-        String defaultPath = minecraft.gameDirectory.toPath().toAbsolutePath()
-                .resolve("autotorch-" + id + ".json").toString();
-        // 1.14.4 的编译类路径没有 LWJGL tinyfd，也没有 SDL 绑定，改用 JDK 自带的 AWT 保存对话框。
+        // 1.14.4 的客户端入口静态设置 java.awt.headless=true，且 AWT 的 headless 状态在首次访问时缓存；
+        // 打开原生保存对话框前临时改写该属性，否则 FileDialog 会抛 HeadlessException。
+        String previousHeadless = System.getProperty("java.awt.headless");
+        System.setProperty("java.awt.headless", "false");
         String destination;
         try {
             FileDialog dialog = new FileDialog((Frame) null,
@@ -102,6 +103,9 @@ public final class TaskExportClient {
             choosing = false;
             message("history_download_failed");
             return 1;
+        } finally {
+            if (previousHeadless == null) System.clearProperty("java.awt.headless");
+            else System.setProperty("java.awt.headless", previousHeadless);
         }
         choosing = false;
         if (destination == null || destination.isEmpty()) return 1;
