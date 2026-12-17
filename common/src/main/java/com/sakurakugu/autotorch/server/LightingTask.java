@@ -13,7 +13,6 @@ import com.sakurakugu.autotorch.network.AreaZone;
 import com.sakurakugu.autotorch.network.LightingTaskPhase;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.BlockPos;
-import net.minecraft.util.ChatStyle;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ChatComponentText;
@@ -270,10 +269,8 @@ final class LightingTask {
         int percent = progressPercent();
         if (pass == 1 && scanIndex >= volume && underwater != null) {
             int filled = (int) (underwater.scanned() * PROGRESS_BAR_LENGTH / underwater.volume());
-            IChatComponent bar = new ChatComponentText(progressBar(filled))
-                    .setChatStyle(new ChatStyle().setColor(EnumChatFormatting.AQUA))
-                    .appendSibling(new ChatComponentText(progressBar(PROGRESS_BAR_LENGTH - filled))
-                            .setChatStyle(new ChatStyle().setColor(EnumChatFormatting.DARK_GRAY)));
+            // 1.8.9 的动作栏只取无样式文本，颜色必须写进文本中的格式码。
+            String bar = formattedUnderwaterProgressBar(filled);
             LightingTaskManager.sendSystemMessage(player, new ChatComponentTranslation(LightingTaskPhase.PROGRESS_KEY,
                     bar, percent, LightingTaskPhase.UNDERWATER.displayName(), totalPlacedCount()), true);
             return;
@@ -489,6 +486,12 @@ final class LightingTask {
         EnumChatFormatting remainingColor = pass == 0 ? EnumChatFormatting.DARK_GRAY : EnumChatFormatting.GRAY;
         return filledColor + progressBar(filled)
                 + remainingColor + progressBar(PROGRESS_BAR_LENGTH - filled)
+                + EnumChatFormatting.RESET;
+    }
+
+    static String formattedUnderwaterProgressBar(int filled) {
+        return EnumChatFormatting.AQUA + progressBar(filled)
+                + EnumChatFormatting.DARK_GRAY + progressBar(PROGRESS_BAR_LENGTH - filled)
                 + EnumChatFormatting.RESET;
     }
 

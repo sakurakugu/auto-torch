@@ -28,6 +28,15 @@ class LightingTaskTest {
     }
 
     @Test
+    void formatsUnderwaterProgressBarForLegacyOverlay() {
+        assertEquals(
+                EnumChatFormatting.AQUA + "||||||||||||||||"
+                        + EnumChatFormatting.DARK_GRAY + "||||"
+                        + EnumChatFormatting.RESET,
+                LightingTask.formattedUnderwaterProgressBar(16));
+    }
+
+    @Test
     void preservesFormattingCodesThroughTextComponentSerialization() {
         String bar = LightingTask.formattedProgressBar(1, 12);
         ChatComponentTranslation message = new ChatComponentTranslation(
