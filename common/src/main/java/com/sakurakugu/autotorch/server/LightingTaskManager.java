@@ -27,6 +27,7 @@ import net.minecraft.server.MinecraftServer;
 public final class LightingTaskManager {
     private static final Map<UUID, LightingTask> TASKS = new HashMap<>();
     private static int roundRobinStart;
+    private static MinecraftServer currentServer;
 
     private LightingTaskManager() {
     }
@@ -40,6 +41,11 @@ public final class LightingTaskManager {
     }
 
     public static void start(EntityPlayerMP player, StartLightingPayload payload) {
+        bind(player.mcServer);
+        if (LightingTaskHistory.undoing(player.getUniqueID())) {
+            sendSystemMessage(player, new TextComponentTranslation("message.autotorch.history_busy"));
+            return;
+        }
         // 网络载荷不可信，所有会影响扫描范围和资源消耗的参数都在服务端校验。
         if (!ServerConfig.lightingTaskEnabled()) {
             sendSystemMessage(player, new TextComponentTranslation("message.autotorch.server_disabled"));
@@ -138,8 +144,8 @@ public final class LightingTaskManager {
         int lightThreshold = payload.lightThreshold();
         boolean consumeTorches = AutoTorchRules.consumesInventoryTorches(
                 player.isCreative(), payload.consumeTorches(), ServerConfig.survivalConsumesTorches(),
-                player.getServer().isSinglePlayer()
-                        && Objects.equals(player.getServer().getServerOwner(),
+                player.mcServer.isSinglePlayer()
+                        && Objects.equals(player.mcServer.getServerOwner(),
                         player.getGameProfile().getName()));
 
         LightingTask task = new LightingTask(
@@ -149,10 +155,27 @@ public final class LightingTaskManager {
                 payload.exclusions(), player.getUniqueID(), payload.preventSlimes(), slimeItem,
                 payload.lightUnderwater(), underwaterItem, payload.underwaterExcludedBiomes(), payload.shallowUnderwater()
         );
+        com.google.gson.JsonObject settings = new com.google.gson.JsonObject();
+        settings.addProperty("maxBlocks", maxTorches);
+        settings.addProperty("minSpacing", minSpacing);
+        settings.addProperty("secondPassMinimumSpacing", secondPassMinimumSpacing);
+        settings.addProperty("lightThreshold", lightThreshold);
+        settings.addProperty("consumeMaterials", consumeTorches);
+        settings.addProperty("undergroundOnly", payload.undergroundOnly());
+        settings.addProperty("placementItem", payload.placementItem());
+        settings.addProperty("preventSlimes", payload.preventSlimes());
+        settings.addProperty("slimePreventionItem", payload.slimePreventionItem());
+        settings.addProperty("lightUnderwater", payload.lightUnderwater());
+        settings.addProperty("underwaterItem", payload.underwaterItem());
+        settings.add("underwaterExcludedBiomes", LightingTaskResult.GSON.toJsonTree(payload.underwaterExcludedBiomes()));
+        // 上游新增的浅水补光开关也要写入导出设置，避免合并后记录缺少这一项。
+        settings.addProperty("shallowUnderwater", payload.shallowUnderwater());
+        task.result.metadata.add("settings", settings);
         // 同一玩家只保留一个任务，新任务会替换尚未完成的旧任务。替换发生在新任务通过全部校验之后，
         // 因此这里只需在 put 返回值非空时提示旧任务的放置数量，避免旧任务数据静默丢失。
         LightingTask replaced = TASKS.put(player.getUniqueID(), task);
         if (replaced != null) {
+            LightingTaskHistory.remember(player.mcServer, player.getUniqueID(), replaced.result, "replaced");
             replaced.reportAdditionalPasses(player);
             sendSystemMessage(player, new TextComponentTranslation("message.autotorch.task_replaced",
                     replaced.placedCount(), replaced.placementName()));
@@ -200,9 +223,11 @@ public final class LightingTaskManager {
     }
 
     public static void cancel(EntityPlayerMP player) {
+        bind(player.mcServer);
         // 先取出任务再移除：取消消息里要带上本次已经放置的数量，避免进度条被清空后数量也一起丢失。
         LightingTask task = TASKS.remove(player.getUniqueID());
         if (task != null) {
+            LightingTaskHistory.remember(player.mcServer, player.getUniqueID(), task.result, "cancelled");
             task.reportAdditionalPasses(player);
             sendSystemMessage(player, new TextComponentString(""), true);
             sendSystemMessage(player, new TextComponentTranslation("message.autotorch.cancelled",
@@ -213,6 +238,7 @@ public final class LightingTaskManager {
     }
 
     public static TaskStatusPayload status(EntityPlayerMP player) {
+        bind(player.mcServer);
         LightingTask task = TASKS.get(player.getUniqueID());
         return task == null
                 ? new TaskStatusPayload(false, 0, 0, "", 0, "", 0, "")
@@ -221,10 +247,13 @@ public final class LightingTaskManager {
     }
 
     public static void onServerTick(MinecraftServer server) {
+        bind(server);
+        int undoWork = LightingTaskHistory.tick(server);
         if (!ServerConfig.lightingTaskEnabled()) {
             if (!TASKS.isEmpty()) {
                 // 关闭功能会终止全部任务，和主动取消一样在聊天栏告知每个玩家已经放置的数量并清空进度条。
                 for (Map.Entry<UUID, LightingTask> entry : TASKS.entrySet()) {
+                    LightingTaskHistory.remember(server, entry.getKey(), entry.getValue().result, "disabled");
                     EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(entry.getKey());
                     if (player == null) {
                         continue;
@@ -248,8 +277,8 @@ public final class LightingTaskManager {
 
         List<UUID> players = new ArrayList<>(TASKS.keySet());
         int taskCount = players.size();
-        int scanRemaining = ServerConfig.globalScanBudgetPerTick();
-        int placeRemaining = ServerConfig.globalPlaceBudgetPerTick();
+        int scanRemaining = ServerConfig.globalScanBudgetPerTick() - undoWork;
+        int placeRemaining = ServerConfig.globalPlaceBudgetPerTick() - undoWork;
         List<UUID> completed = new ArrayList<>();
 
         for (UUID playerId : players) {
@@ -281,8 +310,33 @@ public final class LightingTaskManager {
                 completed.add(playerId);
             }
         }
-        completed.forEach(TASKS::remove);
+        for (UUID playerId : completed) {
+            LightingTask task = TASKS.remove(playerId);
+            if (task != null) LightingTaskHistory.remember(server, playerId, task.result,
+                    task.result.status.equals("running") ? "disconnected" : task.result.status);
+        }
         roundRobinStart = (roundRobinStart + 1) % Math.max(1, taskCount);
+    }
+
+    public static void history(EntityPlayerMP player, boolean export, boolean undo) {
+        bind(player.mcServer);
+        LightingTaskHistory.action(player, export, undo);
+    }
+
+    private static void bind(MinecraftServer server) {
+        if (currentServer == server) return;
+        TASKS.clear();
+        roundRobinStart = 0;
+        currentServer = server;
+        LightingTaskHistory.bind(server);
+    }
+
+    public static void stop(MinecraftServer server) {
+        for (Map.Entry<UUID, LightingTask> entry : TASKS.entrySet()) {
+            LightingTaskHistory.remember(server, entry.getKey(), entry.getValue().result, "server_stopped");
+        }
+        TASKS.clear();
+        LightingTaskHistory.stop(server);
     }
 
 }

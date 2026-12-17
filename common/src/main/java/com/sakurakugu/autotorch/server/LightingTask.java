@@ -52,6 +52,7 @@ final class LightingTask {
     private final Random random;
     private final SlimePreventionPass slimePrevention;
     private final UnderwaterLightingPass underwater;
+    final LightingTaskResult result;
     private final Map<Long, List<BlockPos>> placedByCell = new HashMap<>();
 
     // scanIndex 在当前扫描轮次中的位置；第二轮会缩短间距以补齐遗漏暗区。
@@ -100,14 +101,15 @@ final class LightingTask {
         this.ticksUntilProgressUpdate = progressUpdateIntervalTicks;
         this.exclusions = new AreaZoneIndex(exclusions.stream()
                 .filter(selection::intersects).collect(Collectors.toList()));
+        this.result = new LightingTaskResult(level, playerId, selection, exclusions);
         // 防生成只处理主世界；Y<40 的限制在防生成区域内完成。
         this.slimePrevention = preventSlimes && level.provider.getDimension() == 0
                 ? new SlimePreventionPass(level, selection, scanMin.getY(), scanMax.getY(),
-                        this.exclusions, slimePreventionItem, consumeTorches) : null;
+                        this.exclusions, slimePreventionItem, consumeTorches, result) : null;
 
         this.underwater = lightUnderwater ? new UnderwaterLightingPass(level, selection, scanMin, scanMax,
                 this.exclusions, underwaterItem, underwaterExcludedBiomes, lightThreshold,
-                undergroundOnly, consumeTorches, shallowUnderwater, configuredSpacing) : null;
+                undergroundOnly, consumeTorches, shallowUnderwater, configuredSpacing, result) : null;
 
         // 使用稳定种子生成伪随机遍历，使结果可复现，同时避免总从选区同一角开始。
         long seed = level.getSeed() ^ playerId.getMostSignificantBits() ^ playerId.getLeastSignificantBits()
@@ -193,9 +195,13 @@ final class LightingTask {
                 return finish(player, "message.autotorch.out_of_torches", scannedThisTick, placedThisTick,
                         placementName(), placed);
             }
-            if (!level.setBlockState(torchPos, placementItem.getBlock().getDefaultState(), UPDATE_ALL)) {
+            IBlockState before = level.getBlockState(torchPos);
+            IBlockState after = placementItem.getBlock().getDefaultState();
+            if (!level.setBlockState(torchPos, after, UPDATE_ALL)) {
                 continue;
             }
+            result.record(torchPos, before, after, placementItem, consumeTorches,
+                    pass == 0 ? "first_pass" : "second_pass");
             if (consumeTorches) {
                 consumeTorch(player);
             }
@@ -314,6 +320,7 @@ final class LightingTask {
             int placedThisTick,
             Object... messageArguments
     ) {
+        result.status = messageKey;
         player.sendStatusMessage(new TextComponentString(""), true);
         reportAdditionalPasses(player);
         player.sendStatusMessage(new TextComponentTranslation(messageKey, messageArguments), false);
