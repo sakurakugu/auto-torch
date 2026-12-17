@@ -39,6 +39,7 @@ public final class AutoTorchClient {
     );
     public void tick(BlockPos lightOverlayCenter) {
         Minecraft minecraft = Minecraft.getMinecraft();
+        TaskExportClient.tick();
         // 配置文件可能由平台层在其它线程重载，这里只在客户端 tick 中应用新快照。
         ClientConfig.applyPendingReload();
         if (openServerConfigRequested) {

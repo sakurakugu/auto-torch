@@ -128,6 +128,10 @@ class AutoTorchClientCommandsTest {
         child(task, "start");
         child(task, "cancel");
         child(task, "status");
+        child(task, "export");
+        child(task, "undo");
+        child(task, "export_undo");
+        assertNotNull(child(child(task, "save"), "exportId").getCommand());
 
         // serverconfig 只声明语法供补全，不绑定客户端执行器。
         CommandNode<Object> serverConfig = child(root, "serverconfig");

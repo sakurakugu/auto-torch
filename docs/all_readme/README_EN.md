@@ -112,7 +112,7 @@ When contributing a translation, submit the `.json` file in a pull request targe
 - Area lighting runs in four stages: slime prevention (slime chunks) first, then two land-lighting passes, and underwater lighting last.
 - Underwater lighting uses sea lanterns by default and accepts light-emitting full blocks available in this version. Ocean, deep ocean and frozen ocean biomes are excluded by default.
 - Biome identifiers in 1.8.9 use compatibility names. Vanilla biomes use the later versions' `minecraft:` names, while custom biomes use `legacy:<name>_<numeric ID>`, shown in the biome picker.
-- Each player can have only one task at a time. A new task replaces the old one.
+- Each player can have only one task at a time. A new task replaces the old one, and the previous task can be exported or reverted (JSON).
 
 ## Configuration Files
 

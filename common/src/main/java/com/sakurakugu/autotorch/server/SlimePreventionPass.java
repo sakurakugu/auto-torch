@@ -20,18 +20,21 @@ final class SlimePreventionPass {
     private final net.minecraft.item.ItemBlock item;
     private final IBlockState state;
     private final boolean consume;
+    private final LightingTaskResult history;
     private long scanned;
     private int placed;
     private int skippedUnloaded;
     private int blocked;
 
     SlimePreventionPass(WorldServer level, AreaZone selection, int minY, int maxY,
-            AreaZoneIndex exclusions, net.minecraft.item.ItemBlock item, boolean consume) {
+            AreaZoneIndex exclusions, net.minecraft.item.ItemBlock item, boolean consume,
+            LightingTaskResult history) {
         this.level = level;
         this.exclusions = exclusions;
         this.item = item;
         this.state = SlimeSpawnRules.preventionState(item);
         this.consume = consume;
+        this.history = history;
         this.area = new SlimePreventionArea(selection, minY, maxY,
                 (x, z) -> SlimeSpawnRules.isSlimeChunk(x.intValue(), z.intValue(), level.getSeed()));
     }
@@ -63,10 +66,12 @@ final class SlimePreventionPass {
             if (consume && !hasItem(player)) {
                 return new Result(scans, placements, true);
             }
+            IBlockState before = level.getBlockState(pos);
             if (!level.setBlockState(pos, state, UPDATE_ALL)) {
                 blocked++;
                 continue;
             }
+            history.record(pos, before, state, item, consume, "slime_prevention");
             if (consume) {
                 consumeItem(player);
             }
