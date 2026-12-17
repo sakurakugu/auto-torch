@@ -18,6 +18,7 @@ import com.sakurakugu.autotorch.network.ServerConfigPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -64,6 +65,11 @@ public final class AutoTorchFabricClient implements ClientModInitializer {
                 (minecraft, handler, buffer, sender) -> {
                     TaskExportChunkPayload payload = TaskExportChunkPayload.decode(buffer);
                     minecraft.execute(() -> TaskExportClient.receive(payload));
+                });
+        ClientPlayNetworking.registerGlobalReceiver(TaskExportOpenPayload.ID,
+                (minecraft, handler, buffer, sender) -> {
+                    TaskExportOpenPayload payload = TaskExportOpenPayload.decode(buffer);
+                    minecraft.execute(() -> TaskExportClient.open(payload.exportId()));
                 });
         ClientPlayNetworking.registerGlobalReceiver(ServerConfigPayload.ID,
                 (minecraft, handler, buffer, sender) -> {

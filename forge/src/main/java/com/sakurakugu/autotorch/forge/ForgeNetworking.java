@@ -14,6 +14,7 @@ import com.sakurakugu.autotorch.network.TaskStatusPayload;
 import com.sakurakugu.autotorch.network.TaskHistoryPayload;
 import com.sakurakugu.autotorch.network.TaskExportPayload;
 import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportOpenPayload;
 import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
@@ -36,7 +37,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 final class ForgeNetworking {
-    private static final String PROTOCOL_VERSION = "12";
+    private static final String PROTOCOL_VERSION = "13";
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(ResourceLocation.tryBuild(AutoTorch.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL_VERSION)
@@ -159,6 +160,12 @@ final class ForgeNetworking {
                 TaskExportChunkPayload::write, TaskExportChunkPayload::decode, (payload, supplier) -> {
                     var context = supplier.get();
                     context.enqueueWork(() -> TaskExportClient.receive(payload));
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(15, TaskExportOpenPayload.class,
+                TaskExportOpenPayload::write, TaskExportOpenPayload::decode, (payload, supplier) -> {
+                    var context = supplier.get();
+                    context.enqueueWork(() -> TaskExportClient.open(payload.exportId()));
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
