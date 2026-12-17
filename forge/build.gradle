@@ -47,7 +47,7 @@ dependencies {
     compileOnly 'org.lwjgl:lwjgl-glfw:3.2.2'
     compileOnly 'org.lwjgl:lwjgl-opengl:3.2.2'
 
-    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -69,7 +69,7 @@ tasks.named('test', Test).configure {
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     def values = [
             minecraft_version: minecraft_version,
-            minecraft_version_range: minecraft_version_range,
+            minecraft_version_range: rootProject.ext.minecraft_version_range,
             forge_loader_version_range: forge_loader_version_range,
             mod_id: mod_id,
             mod_name: mod_name,
