@@ -53,7 +53,7 @@ renamer.mappings.from minecraft.dependency.toSrgFile
 def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     def values = [
             minecraft_version: minecraft_version,
-            minecraft_version_range: minecraft_version_range,
+            minecraft_version_range: rootProject.ext.minecraft_version_range,
             forge_loader_version_range: forge_loader_version_range,
             mod_id: mod_id,
             mod_name: mod_name,
