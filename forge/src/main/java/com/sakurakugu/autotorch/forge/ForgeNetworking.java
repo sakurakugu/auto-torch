@@ -11,6 +11,10 @@ import com.sakurakugu.autotorch.network.ServerConfigResetPayload;
 import com.sakurakugu.autotorch.network.ServerConfigResultPayload;
 import com.sakurakugu.autotorch.network.ServerConfigSetPayload;
 import com.sakurakugu.autotorch.network.TaskStatusPayload;
+import com.sakurakugu.autotorch.network.TaskHistoryPayload;
+import com.sakurakugu.autotorch.network.TaskExportPayload;
+import com.sakurakugu.autotorch.network.TaskExportChunkPayload;
+import com.sakurakugu.autotorch.network.TaskExportRequestPayload;
 import com.sakurakugu.autotorch.network.TaskStatusRequestPayload;
 import com.sakurakugu.autotorch.network.WorldSeedPayload;
 import com.sakurakugu.autotorch.client.AutoTorchClient;
@@ -18,8 +22,10 @@ import com.sakurakugu.autotorch.client.AutoTorchClientCommands;
 import com.sakurakugu.autotorch.client.LightOverlayState;
 import com.sakurakugu.autotorch.client.ServerConfigScreen;
 import com.sakurakugu.autotorch.client.ServerConfigState;
+import com.sakurakugu.autotorch.client.TaskExportClient;
 import com.sakurakugu.autotorch.server.LightingTaskManager;
 import com.sakurakugu.autotorch.server.ServerConfigNetwork;
+import com.sakurakugu.autotorch.server.TaskExportNetwork;
 import com.sakurakugu.autotorch.server.SelectionToolEvents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
@@ -30,7 +36,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 final class ForgeNetworking {
-    private static final String PROTOCOL_VERSION = "10";
+    private static final String PROTOCOL_VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(ResourceLocation.fromNamespaceAndPath(AutoTorch.MOD_ID, "main"))
             .networkProtocolVersion(() -> PROTOCOL_VERSION)
@@ -42,6 +48,7 @@ final class ForgeNetworking {
     }
 
     static void initialize() {
+        TaskExportNetwork.installSender(ForgeNetworking::sendToPlayer);
         CHANNEL.registerMessage(0, StartLightingPayload.class,
                 StartLightingPayload::write, StartLightingPayload::decode, (payload, supplier) -> {
                     var context = supplier.get();
@@ -122,6 +129,36 @@ final class ForgeNetworking {
                 WorldSeedPayload::write, WorldSeedPayload::decode, (payload, supplier) -> {
                     var context = supplier.get();
                     context.enqueueWork(() -> LightOverlayState.setWorldSeed(payload.seed()));
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, TaskHistoryPayload.class,
+                TaskHistoryPayload::write, TaskHistoryPayload::decode, (payload, supplier) -> {
+                    var context = supplier.get();
+                    context.enqueueWork(() -> {
+                        if (context.getSender() != null) {
+                            LightingTaskManager.history(context.getSender(), payload.export(), payload.undo());
+                        }
+                    });
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(12, TaskExportRequestPayload.class,
+                TaskExportRequestPayload::write, TaskExportRequestPayload::decode, (payload, supplier) -> {
+                    var context = supplier.get();
+                    context.enqueueWork(() -> {
+                        if (context.getSender() != null) TaskExportNetwork.download(context.getSender(), payload);
+                    });
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(13, TaskExportPayload.class,
+                TaskExportPayload::write, TaskExportPayload::decode, (payload, supplier) -> {
+                    var context = supplier.get();
+                    context.enqueueWork(() -> TaskExportClient.receive(payload));
+                    context.setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(14, TaskExportChunkPayload.class,
+                TaskExportChunkPayload::write, TaskExportChunkPayload::decode, (payload, supplier) -> {
+                    var context = supplier.get();
+                    context.enqueueWork(() -> TaskExportClient.receive(payload));
                     context.setPacketHandled(true);
                 }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
