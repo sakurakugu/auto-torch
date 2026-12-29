@@ -1,94 +1,87 @@
 #!/bin/sh
+# 在仓库根目录运行 git config core.hooksPath .githooks 启用提交钩子。
 
+set -e
 msg_file="$1"
-
-# 提交钩子类型映射。
 hook_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$hook_dir/commit-types.sh"
 
-# 取第一行
-title=$(head -n1 "$msg_file")
+invalid_title() {
+    echo "提交标题格式应为「类型: [模块] 描述」或「类型: 描述」。" >&2
+    echo "示例：新增: [登录] 支持验证码登录" >&2
+    exit 1
+}
 
-# Git 自动生成的合并标题先转换成中文，再走统一校验。
+# 只解析标题开头的类型和模块，保留描述中的括号、冒号和反斜杠。
+title=$(head -n 1 "$msg_file" | sed 's/\r$//')
 title=$(normalize_merge_commit_title "$title")
-
-# 标准化中文符号
-title=$(echo "$title" | sed -E '
-    s/（/(/g;
-    s/）/)/g;
-    s/：/:/g;
-')
-
-# 统一冒号后空格
-title=$(echo "$title" | sed -E '
-    s/^([^( :]+(\([^)]+\))?):[ ]*/\1: /
-')
-
-# 解析 prefix
-prefix=$(echo "$title" | sed -E 's/^([^( :]+).*/\1/')
-
-# 解析 scope
-scope=$(echo "$title" | sed -nE 's/^[^(]+\(([^)]+)\).*/\1/p')
-
-# 去掉前缀后的正文
-body=$(echo "$title" | sed -E 's/^[^( :]+(\([^)]+\))?:[ ]*//')
-
-# 英文和中文类型使用共享映射统一规范化。
+prefix=$(printf '%s\n' "$title" | sed -E 's/(\(|（|:|：).*//')
 if ! type=$(normalize_commit_type "$prefix"); then
-    echo "❌ 提交类型不合法"
-    echo ""
-    echo "允许类型："
-    print_allowed_commit_types
+    echo "提交类型不合法，允许的类型如下。" >&2
+    print_allowed_commit_types >&2
+    invalid_title
+fi
 
-    echo ""
-    echo "示例："
-    echo "  feat(api): add login"
-    echo "  新增(api): 添加登录"
-    echo "  新增: 添加登录"
-    echo ""
-    echo "如有其他没填入的，直接在 commit-types.sh 中添加即可"
+# 兼容 feat(api): 描述 和 新增（接口）：描述。
+rest=${title#"$prefix"}
+scope=
+case "$rest" in
+    '('*|'（'*)
+        rest=$(printf '%s\n' "$rest" | sed -E 's/^(\(|（)//')
+        scope=$(printf '%s\n' "$rest" | sed -E 's/(\)|）).*//')
+        rest=${rest#"$scope"}
+        case "$rest" in
+            ')'*) rest=${rest#\)} ;;
+            '）'*) rest=${rest#）} ;;
+            *) invalid_title ;;
+        esac
+        [ -n "$scope" ] || invalid_title
+        ;;
+esac
+
+case "$rest" in
+    :*) body=${rest#:} ;;
+    ：*) body=${rest#：} ;;
+    *) invalid_title ;;
+esac
+body=$(printf '%s\n' "$body" | sed 's/^[[:blank:]]*//')
+
+# 已有方括号时独立取出模块，避免重复添加，也避免模块影响描述校验。
+if [ -z "$scope" ]; then
+    case "$body" in
+        '['*']'*)
+            scope=${body%%]*}
+            scope=${scope#\[}
+            [ -n "$scope" ] || invalid_title
+            body=$(printf '%s\n' "${body#*]}" | sed -E 's/^(:|：)?[[:blank:]]*//')
+            ;;
+        '['*) invalid_title ;;
+    esac
+fi
+
+module=
+if [ -n "$scope" ]; then
+    scope=$(printf '%s\n' "$scope" | sed 's/^[[:blank:]]*//; s/[[:blank:]]*$//')
+    case "$scope" in
+        ''|*'['*|*']'*) invalid_title ;;
+    esac
+    module="[$scope] "
+fi
+[ -n "$body" ] || invalid_title
+
+# 发布提交允许纯 SemVer 版本号，其他描述沿用非 ASCII 校验。
+if [ "$type" = "发布" ] && printf '%s\n' "$body" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'; then
+    : # 纯版本号无需中文描述。
+elif ! printf '%s\n' "$body" | LC_ALL=C grep -q '[^ -~]'; then
+    echo "提交信息主体部分必须是中文" >&2
     exit 1
 fi
 
-# 发布提交允许使用纯 SemVer 版本号，例如 v1.2.0。
-is_release_version=false
-if [ "$type" = "发布" ] && printf '%s' "$body" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'; then
-    is_release_version=true
-fi
-
-# 除纯版本号发布提交外，主体必须包含中文等非 ASCII 内容。
-if [ "$is_release_version" = false ] && [ -z "$(printf '%s' "$body" | sed -n '/[^ -~]/p')" ]; then
-    echo "❌ 提交信息主体部分必须是中文"
-    exit 1
-fi
-
-# 构造新标题（去掉 scope 括号）
-new_title="$type: $body"
-
-# # 构造新标题
-# if [ -n "$scope" ]; then
-#     new_title="$type($scope): $body"
-# else
-#     new_title="$type: $body"
-# fi
-
-# 标题长度检查
-# len=$(printf "%s" "$new_title" | wc -c)
-
-# if [ "$len" -gt 50 ]; then
-#     echo "❌ 提交标题不能超过50字符"
-#     echo "当前长度: $len"
-#     exit 1
-# fi
-
-# 写回 commit message：只替换标题行，后面的正文、trailer、注释原样保留
+# 只替换首行，原样保留正文、签名和注释。
 tmp_file="${msg_file}.tmp"
-if { printf '%s\n' "$new_title"; tail -n +2 "$msg_file"; } > "$tmp_file"; then
-    mv "$tmp_file" "$msg_file"
-else
-    rm -f "$tmp_file"
-    echo "❌ 写入提交信息失败"
-    exit 1
-fi
-
-exit 0
+trap 'rm -f "$tmp_file"' EXIT
+{
+    printf '%s: %s%s\n' "$type" "$module" "$body"
+    tail -n +2 "$msg_file"
+} > "$tmp_file"
+mv "$tmp_file" "$msg_file"
